@@ -99,9 +99,9 @@ Two rules keep the module honest, both enforced by tests: every exported command
 
 ## Versioning
 
-`ModuleVersion` in the manifest is the single source of truth. Continuous integration runs the tests and the
-analyzer when a merge lands on `main` and **never publishes**: releasing is a deliberate `Publish-Module` with a key
-held outside the repository.
+`ModuleVersion` in the manifest is the single source of truth. Continuous integration runs the tests and the analyzer
+when a merge lands on `main`, and publishing is a deliberate act: creating a **release from `main`** publishes that
+version to MyGet, with the tag required to match the manifest. Nothing publishes from a push.
 
 - `0.1.0` — scaffold
 - `0.2.0` — the ported command set (see [`docs/MIGRATION.md`](docs/MIGRATION.md))
