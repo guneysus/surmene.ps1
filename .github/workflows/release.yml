@@ -125,6 +125,40 @@ jobs:
 
       # The release should say how to install what it published, and this workflow is the only thing that knows the
       # version for certain. Idempotent: a release that already links its package is left alone.
+      - name: Publish surmene ${{ steps.guard.outputs.version }} to MyGet
+        if: ${{ steps.guard.outputs.publish == 'true' }}
+        env:
+          MYGET_API_KEY: ${{ secrets.MYGET_API_KEY }}
+          PUSH: ${{ steps.guard.outputs.push }}
+          VERSION: ${{ steps.guard.outputs.version }}
+          REASON: ${{ steps.guard.outputs.reason }}
+        run: |
+          if ($env:PUSH -eq 'true') {
+              if (-not $env:MYGET_API_KEY) {
+                  throw 'MYGET_API_KEY is not set for this repository, so nothing was published. Add it with: gh secret set MYGET_API_KEY'
+              }
+
+              Publish-Module -Path ./surmene -Repository myget -NuGetApiKey $env:MYGET_API_KEY -Verbose -Confirm:$false
+
+          @"
+          ### Published
+
+          ``surmene $env:VERSION`` → <https://www.myget.org/F/guneysu/>
+
+          $env:REASON
+          "@ >> $env:GITHUB_STEP_SUMMARY
+          }
+          else {
+              Publish-Module -Path ./surmene -Repository myget -NuGetApiKey 'dry-run' -WhatIf
+
+          @"
+          ### Dry run
+
+          ``surmene $env:VERSION`` built and validated against <https://www.myget.org/F/guneysu/>.
+          Nothing was pushed. Run this workflow with **dry_run** off, or publish a release from main, to publish.
+          "@ >> $env:GITHUB_STEP_SUMMARY
+          }
+
       - name: Link the published package from the release
         if: ${{ github.event_name == 'release' && steps.guard.outputs.publish == 'true' && steps.guard.outputs.push == 'true' }}
         env:
@@ -163,37 +197,3 @@ jobs:
 
           ($body.TrimEnd() + "`n`n" + $section) | gh release edit $env:TAG --notes-file -
           Write-Host "linked $url from release $env:TAG"
-
-      - name: Publish surmene ${{ steps.guard.outputs.version }} to MyGet
-        if: ${{ steps.guard.outputs.publish == 'true' }}
-        env:
-          MYGET_API_KEY: ${{ secrets.MYGET_API_KEY }}
-          PUSH: ${{ steps.guard.outputs.push }}
-          VERSION: ${{ steps.guard.outputs.version }}
-          REASON: ${{ steps.guard.outputs.reason }}
-        run: |
-          if ($env:PUSH -eq 'true') {
-              if (-not $env:MYGET_API_KEY) {
-                  throw 'MYGET_API_KEY is not set for this repository, so nothing was published. Add it with: gh secret set MYGET_API_KEY'
-              }
-
-              Publish-Module -Path ./surmene -Repository myget -NuGetApiKey $env:MYGET_API_KEY -Verbose -Confirm:$false
-
-          @"
-          ### Published
-
-          ``surmene $env:VERSION`` → <https://www.myget.org/F/guneysu/>
-
-          $env:REASON
-          "@ >> $env:GITHUB_STEP_SUMMARY
-          }
-          else {
-              Publish-Module -Path ./surmene -Repository myget -NuGetApiKey 'dry-run' -WhatIf
-
-          @"
-          ### Dry run
-
-          ``surmene $env:VERSION`` built and validated against <https://www.myget.org/F/guneysu/>.
-          Nothing was pushed. Run this workflow with **dry_run** off, or publish a release from main, to publish.
-          "@ >> $env:GITHUB_STEP_SUMMARY
-          }
