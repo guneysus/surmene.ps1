@@ -1,5 +1,9 @@
 # surmene
 
+<p align="center">
+  <img src="docs/img/logo.jpg" alt="The surmene logo: a Sürmene knife beside the words SÜRMENE POWERSHELL" width="380">
+</p>
+
 A personal PowerShell module: git helpers, filesystem and navigation shortcuts, environment tooling, prompt styles and
 a few local-AI conveniences — the small commands you reach for all day.
 
@@ -75,7 +79,7 @@ surmene/
 ├── surmene.psm1     # root module — load-time initialisation only
 └── *.psm1           # one file per theme (see the table above)
 tests/               # Pester v5 tests, one file per theme
-docs/                # README.md (documentation home) · COMMANDS.md (index) · BUILD.md · MIGRATION.md · _config.yml
+docs/                # README.md (documentation home) · COMMANDS.md · BUILD.md · MIGRATION.md · _config.yml · img/
 ```
 
 ## Development

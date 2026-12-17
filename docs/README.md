@@ -1,5 +1,9 @@
 # surmene documentation
 
+<p align="center">
+  <img src="img/logo.jpg" alt="The surmene logo: a Sürmene knife beside the words SÜRMENE POWERSHELL" width="320">
+</p>
+
 The documentation for **surmene** — a personal PowerShell 7 module of the small commands worth having to hand: git
 helpers, filesystem and navigation shortcuts, environment tooling, prompt styles, .NET and EF helpers, and a few
 local-AI conveniences. **74 commands** across ten theme submodules, one theme per file, indexed below in the same

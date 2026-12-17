@@ -161,6 +161,7 @@
             Tags         = @('git', 'filesystem', 'environment', 'prompt', 'dotnet', 'toolkit', 'cli')
             ProjectUri   = 'https://github.com/guneysus/surmene.ps1'
             LicenseUri   = 'https://github.com/guneysus/surmene.ps1/blob/main/LICENSE'
+            IconUri      = 'https://raw.githubusercontent.com/guneysus/surmene.ps1/main/docs/img/logo.jpg'
             ReleaseNotes = '0.2.0 — ported command set: 74 commands across ten theme submodules, with the command index in docs/COMMANDS.md.'
         }
     }
