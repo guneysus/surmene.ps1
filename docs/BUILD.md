@@ -93,6 +93,12 @@ the module — most of what it says is enforced by a failing test rather than by
    publishes to the MyGet feed **<https://www.myget.org/F/guneysu/>** — the feed that already holds `0.0.1`–`0.0.6`
    of this module, so the version continues that package. It then writes the install instructions and the package URL
    (`https://www.myget.org/feed/guneysu/package/nuget/surmene/<version>`) into the release body, so the release says
+   *Package* with a link that resolves. **MyGet has two URL families and only one form of each works:** a package page is
+   `/feed/<feed>/package/nuget/<id>/<version>`, while the feed root and the NuGet v2 endpoint (`/api/v2`, what
+   `Register-PSRepository` needs) are `/F/<feed>`. The wrong family is a 404, not a redirect — verified in both
+   directions, which is how the `/F/…/package/nuget/…` link that shipped in the 0.3.0 release body got found. A
+   version-less package link (`/feed/<feed>/package/nuget/<id>`) also resolves, so that is what the READMEs point at: it
+   cannot go stale. So the release notes say
    how to install what it published.
 
 The tag and the manifest must agree: a mismatch **fails the run** rather than publishing a mislabelled version, and a
