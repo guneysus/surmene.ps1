@@ -56,6 +56,10 @@ Commands are grouped into ten themes; each theme is one submodule file under `su
 **Full command index: [`docs/COMMANDS.md`](docs/COMMANDS.md)** — every command with its alias and one-line
 description, grouped by theme. One theme here is one file in `surmene/`.
 
+The same documentation is published as a site from the `docs/` folder — GitHub Pages, *Deploy from a branch*, `main` /
+docs, with [`docs/README.md`](docs/README.md) as the home page — at
+**<https://guneysus.github.io/surmene.ps1/>** once the repository is public.
+
 ## Layout
 
 ```
@@ -64,7 +68,7 @@ surmene/
 ├── surmene.psm1     # root module — load-time initialisation only
 └── *.psm1           # one file per theme (see the table above)
 tests/               # Pester v5 tests, one file per theme
-docs/                # COMMANDS.md (index) · BUILD.md (development) · MIGRATION.md (0.0.6 -> 0.2.0 port)
+docs/                # README.md (documentation home) · COMMANDS.md (index) · BUILD.md · MIGRATION.md · _config.yml
 ```
 
 ## Development
@@ -84,13 +88,15 @@ Two rules keep the module honest, both enforced by tests: every exported command
 
 ## Versioning
 
-`ModuleVersion` in the manifest is the single source of truth, and the pipeline publishes only on a `v*` tag.
+`ModuleVersion` in the manifest is the single source of truth. Continuous integration runs the tests and the
+analyzer when a merge lands on `main` and **never publishes**: releasing is a deliberate `Publish-Module` with a key
+held outside the repository.
 
 - `0.1.0` — scaffold
 - `0.2.0` — the ported command set (see [`docs/MIGRATION.md`](docs/MIGRATION.md))
 
 The previous PowerShell module, `0.0.6`, was published to MyGet from the archived repository and is superseded by this
-one. The `surmene` **.NET library** that lives beside this folder in the same repository is a separate package.
+one. The `surmene` **.NET library** is a separate project with its own package.
 
 ## License
 

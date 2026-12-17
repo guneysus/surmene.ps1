@@ -1,0 +1,10 @@
+# GitHub Pages configuration.
+#
+# Pages publishes this folder: Settings -> Pages -> Deploy from a branch -> main /docs. No index file is needed —
+# jekyll-readme-index, which GitHub Pages enables by default, serves README.md as the site's home page. No `plugins`
+# key here on purpose: setting one would replace GitHub's defaults rather than add to them.
+
+title: surmene
+description: A personal PowerShell 7 module — git, filesystem, environment, prompt and .NET helpers as ten theme submodules.
+theme: jekyll-theme-minimal
+show_downloads: false
