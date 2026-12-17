@@ -1,8 +1,8 @@
 # CI for the surmene PowerShell module: lint and test when a merge lands on main, and nothing else.
 #
 # Deliberately narrow. This is a private repository, where every run spends Actions minutes, so a pull request does
-# not start one: the tests run against main once the merge is in. Union the cost against the trade-off — a branch
-# whose tests are red is only discovered after it has been merged.
+# not start one: the tests run against main once the merge is in. Weigh the minutes saved against the trade-off —
+# a branch whose tests are red is only discovered after it has been merged.
 #
 # workflow_dispatch is here for an on-demand run. It never fires by itself.
 #
