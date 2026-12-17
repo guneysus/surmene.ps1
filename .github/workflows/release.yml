@@ -7,6 +7,9 @@
 #   * the tagged commit must be on main, or the run warns and publishes nothing;
 #   * a manual dispatch defaults to a **dry run**, which builds and validates the package and pushes nothing.
 #
+# The guard step decides everything (version, whether to publish, whether to push) and writes it to the job outputs, so
+# there is exactly one place where the decision is made and one publish step that reads it.
+#
 # The feed is public: https://www.myget.org/F/guneysu/ — the same feed that holds 0.0.1 to 0.0.6 of this module, so
 # 0.2.0 continues that package rather than starting a new one.
 #
@@ -47,6 +50,8 @@ jobs:
 
       - name: Check the version, and that the release came from main
         id: guard
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           $manifestVersion = (Test-ModuleManifest -Path ./surmene/surmene.psd1).Version.ToString()
           Write-Host "manifest ModuleVersion : $manifestVersion"
@@ -68,7 +73,7 @@ jobs:
               git merge-base --is-ancestor '${{ github.sha }}' origin/main
               if ($LASTEXITCODE -ne 0) {
                   $publish = $false
-                  $reason = "the release is tagged from a commit that is not on main"
+                  $reason = 'the release is tagged from a commit that is not on main'
                   Write-Host "::warning::$reason, so nothing will be published"
               }
               else {
@@ -79,8 +84,18 @@ jobs:
               $version = '${{ inputs.version }}'
           }
 
+          # Compared as strings on purpose: a release event has no `inputs`, and relying on how GitHub coerces an
+          # undefined boolean in an expression is how a publish step silently stops running.
+          $dryRun = $env:DRY_RUN -eq 'true'
+          $push = -not $dryRun
+
+          Write-Host "version                : $version"
+          Write-Host "publish                : $publish"
+          Write-Host "push                   : $push"
+
           "version=$version" >> $env:GITHUB_OUTPUT
           "publish=$($publish.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "push=$($push.ToString().ToLower())" >> $env:GITHUB_OUTPUT
           "reason=$reason" >> $env:GITHUB_OUTPUT
 
       - name: Install test dependencies
@@ -109,31 +124,35 @@ jobs:
           Get-PSRepository -Name myget | Format-List Name, SourceLocation, PublishLocation, InstallationPolicy
 
       - name: Publish surmene ${{ steps.guard.outputs.version }} to MyGet
-        if: ${{ steps.guard.outputs.publish == 'true' && inputs.dry_run != true }}
+        if: ${{ steps.guard.outputs.publish == 'true' }}
         env:
           MYGET_API_KEY: ${{ secrets.MYGET_API_KEY }}
+          PUSH: ${{ steps.guard.outputs.push }}
+          VERSION: ${{ steps.guard.outputs.version }}
+          REASON: ${{ steps.guard.outputs.reason }}
         run: |
-          if (-not $env:MYGET_API_KEY) {
-              throw 'MYGET_API_KEY is not set for this repository. Add it with: gh secret set MYGET_API_KEY'
-          }
-          Publish-Module -Path ./surmene -Repository myget -NuGetApiKey $env:MYGET_API_KEY -Verbose -Confirm:$false
+          if ($env:PUSH -eq 'true') {
+              if (-not $env:MYGET_API_KEY) {
+                  throw 'MYGET_API_KEY is not set for this repository, so nothing was published. Add it with: gh secret set MYGET_API_KEY'
+              }
+
+              Publish-Module -Path ./surmene -Repository myget -NuGetApiKey $env:MYGET_API_KEY -Verbose -Confirm:$false
 
           @"
           ### Published
 
-          ``surmene ${{ steps.guard.outputs.version }}`` → <https://www.myget.org/F/guneysu/>
+          ``surmene $env:VERSION`` → <https://www.myget.org/F/guneysu/>
 
-          ${{ steps.guard.outputs.reason }}
+          $env:REASON
           "@ >> $env:GITHUB_STEP_SUMMARY
-
-      - name: Dry run — build the package, push nothing
-        if: ${{ steps.guard.outputs.publish == 'true' && inputs.dry_run == true }}
-        run: |
-          Publish-Module -Path ./surmene -Repository myget -NuGetApiKey 'dry-run' -WhatIf
+          }
+          else {
+              Publish-Module -Path ./surmene -Repository myget -NuGetApiKey 'dry-run' -WhatIf
 
           @"
           ### Dry run
 
-          ``surmene ${{ steps.guard.outputs.version }}`` built and validated against <https://www.myget.org/F/guneysu/>.
-          Nothing was pushed. Re-run this workflow with **dry_run** off, or publish a release from main, to publish.
+          ``surmene $env:VERSION`` built and validated against <https://www.myget.org/F/guneysu/>.
+          Nothing was pushed. Run this workflow with **dry_run** off, or publish a release from main, to publish.
           "@ >> $env:GITHUB_STEP_SUMMARY
+          }
