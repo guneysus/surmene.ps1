@@ -19,3 +19,7 @@ bin/
 # OS generated
 Thumbs.db
 .DS_Store
+
+# Local Jekyll builds of docs/ (the site is built in CI, not committed)
+_site/
+.jekyll-cache/
