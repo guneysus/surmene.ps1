@@ -37,6 +37,9 @@ The ported command set — the functionality of the archived 0.0.6 module, reorg
 
 **Fixed**
 
+- `Resolve-EnvFilePath` returned an empty string instead of a path whenever `.env` existed as a dotfile, which on Linux
+  is always: `Get-Item -LiteralPath` reports *Could not find item* for a hidden file even though `Test-Path` finds the
+  same path, so the automatic `SURMENE_AUTO_ENV` import silently did nothing.
 - `Get-GitLocalConfig` and `Get-GitGlobalConfig` both declared the alias `git-local-conf`; the global one is now
   `git-global-conf`.
 - `Select-Emails` matched `<angle brackets>` rather than email addresses, so its documented behaviour never worked.
