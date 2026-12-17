@@ -2,6 +2,32 @@
 
 All notable changes to the `surmene` PowerShell module. The manifest's `ModuleVersion` is the single source of truth.
 
+## 0.3.0
+
+The SSH helpers: four commands covering the everyday parts of working with ssh, reviewed and promoted from the
+candidate folder.
+
+**Added**
+
+- `Get-SshConfigHosts` — list the hosts in an OpenSSH config, with the HostName, User, Port and IdentityFile that apply
+  to each. A `Host *` block is treated as defaults for the hosts, and a `Host a b` line as two hosts.
+- `New-SshKeyPair` — create a throwaway key pair with a name that cannot collide and permissions already correct.
+- `Copy-SshId` — install a local public key in a remote `authorized_keys`, resolving the host through `ssh -G`, and
+  safe to run twice because a key that is already there is not appended again.
+- `Set-SshKeyAcl` — restrict a key file or folder to its owner on either platform.
+- `ssh.psm1` — the eleventh theme submodule — and `tests/ssh.Tests.ps1`.
+
+**Fixed while promoting**
+
+- Cross-platform paths: the config and key defaults were built with backslashes, so on Linux the default key lookup
+  found nothing and would have created a directory literally named `\.ssh`. Paths now come from `Join-Path`.
+- Removed two surprises: reading the config no longer writes a sample file when none exists, and copying a key no longer
+  generates one. A `Get-` returns what it found; a missing key is an error that names `New-SshKeyPair`.
+- `Get-SshConfigHosts` emitted a formatted table, which cannot be filtered or piped. It emits objects.
+- `Set-SshKeyAcl` granted the owner read-only, which prevented a key being created inside the folder it had just
+  restricted; a folder is granted modify.
+- `New-SshKeyPair -WhatIf` resolved its directory before asking, so a dry run failed instead of doing nothing.
+
 ## 0.2.0
 
 The ported command set — the functionality of the archived 0.0.6 module, reorganised as one theme per submodule.

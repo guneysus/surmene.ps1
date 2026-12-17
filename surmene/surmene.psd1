@@ -3,12 +3,12 @@
     # resets the version, which breaks the identity of the published module. The GUID below is the module's identity.
 
     RootModule        = 'surmene.psm1'
-    ModuleVersion     = '0.2.0'
+    ModuleVersion     = '0.3.0'
     GUID              = 'd228f415-46aa-4d22-b5e0-942858b73f78'
     Author            = 'Seref Guneysu'
     CompanyName       = 'Guneysu'
     Copyright         = '(c) 2026 Seref Guneysu. MIT licensed.'
-    Description       = 'Personal PowerShell toolkit: git, filesystem, environment, prompt and .NET helpers, grouped one theme per submodule.'
+    Description       = 'Personal PowerShell toolkit: git, filesystem, environment, ssh, prompt and .NET helpers, grouped one theme per submodule.'
     PowerShellVersion = '7.0'
 
     # Core only: the code uses $IsWindows, the null-coalescing and ternary operators, and no .NET Framework surface.
@@ -22,6 +22,7 @@
         'env.psm1'
         'text.psm1'
         'net.psm1'
+        'ssh.psm1'
         'dotnet.psm1'
         'prompt.psm1'
         'crypto.psm1'
@@ -87,6 +88,11 @@
         'Invoke-SummarizeWithOllama'
         'Get-QrLink'
         'Send-WakeOnLan'
+        # ssh.psm1
+        'Get-SshConfigHosts'
+        'Set-SshKeyAcl'
+        'New-SshKeyPair'
+        'Copy-SshId'
         # dotnet.psm1
         'Get-Solutions'
         'Open-Solutions'
@@ -162,7 +168,7 @@
             ProjectUri   = 'https://github.com/guneysus/surmene.ps1'
             LicenseUri   = 'https://github.com/guneysus/surmene.ps1/blob/main/LICENSE'
             IconUri      = 'https://raw.githubusercontent.com/guneysus/surmene.ps1/main/docs/img/logo.jpg'
-            ReleaseNotes = '0.2.0 — ported command set: 74 commands across ten theme submodules, with the command index in docs/COMMANDS.md.'
+            ReleaseNotes = '0.3.0 — SSH helpers: list configured hosts, create a throwaway key pair, install a public key on a host, and fix key permissions. 78 commands across eleven theme submodules.'
         }
     }
 }

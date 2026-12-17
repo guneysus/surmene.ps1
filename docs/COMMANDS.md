@@ -80,6 +80,15 @@ in. Commands marked `†` need an external tool (noted in the row).
 | `Get-QrLink` | | Return a QR-code image URL for the text you pass. |
 | `Send-WakeOnLan` | `wol` | Wake a machine by MAC address (MAC or IP:MAC, optional broadcast address and port). |
 
+## SSH
+
+| Command | Alias | What it does |
+|---|---|---|
+| `Get-SshConfigHosts` | | List the hosts in `~/.ssh/config`, with the settings — and the `Host *` defaults — that apply to each. † (`ssh` with `-Connect`) |
+| `New-SshKeyPair` | | Create a throwaway key pair under `~/.ssh/temp`, with a name that cannot collide and permissions already correct. † (`ssh-keygen`) |
+| `Copy-SshId` | | Install a local public key in the remote `~/.ssh/authorized_keys`, resolving the host through `ssh -G`; safe to run twice. † (`ssh`) |
+| `Set-SshKeyAcl` | | Restrict a key file or folder to its owner so OpenSSH accepts it — mode 600/700 on Unix, inherited access dropped on Windows. † (`chmod`, or `icacls` on Windows) |
+
 ## .NET and dev tooling
 
 | Command | Alias | What it does |

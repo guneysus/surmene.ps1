@@ -64,11 +64,18 @@ is the `README.md` in here, served as the index by `jekyll-readme-index`, so the
 
 ## Candidate commands
 
-A command that is not ready to ship lives in **`_incubation/`** — one file per command, dot-sourced in a session. It is
-outside `surmene/` and `tests/`, so CI neither lints nor tests it: it is the scratchpad in front of the module. When it
-earns its place, move it into a theme module and add the test and the command-index row, because the guard tests fail
-until those agree. [`_incubation/README.md`](../_incubation/README.md) has the convention and `TEMPLATE.ps1` the shape to
-copy.
+A command starts outside the module, as a file you dot-source in a session. Keep such files in a folder named
+`_incubation/` at the repository root if they should be shared and reviewed rather than kept in a scratch directory:
+outside `surmene/` and `tests/`, so CI neither lints nor tests them, which is the point — a candidate can be rough while
+its shape settles. Give each one its own file, named after the command it aims to become, and write it in the house
+style (approved verb, comment-based help, `[CmdletBinding()]`, no machine-specific paths, objects rather than formatted
+tables) so that promoting it is a move rather than a rewrite.
+
+Promotion is an ordinary change to the module: move the command into its theme file, add a test file under `tests/`, add
+its row to `docs/COMMANDS.md`, bump `ModuleVersion`, add a changelog entry, and delete the file. Two guard tests hold
+the middle of that list: the structure guard fails until the manifest's `NestedModules` and the theme files agree, and
+the documentation guard fails until every exported command is in the index. Nothing should sit in such a folder for
+long — an untouched candidate is a decision nobody has made.
 
 ## Publishing a release
 

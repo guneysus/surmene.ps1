@@ -50,7 +50,7 @@ Get-Process | Out-Clipboard # send output straight to the clipboard
 
 ## What is inside
 
-Commands are grouped into ten themes; each theme is one submodule file under `surmene/`:
+Commands are grouped into eleven themes; each theme is one submodule file under `surmene/`:
 
 | Theme | File | Examples |
 |---|---|---|
@@ -60,6 +60,7 @@ Commands are grouped into ten themes; each theme is one submodule file under `su
 | Environment and configuration | `env.psm1` | `dotenv`, `Read-Env`, `Switch-EnvFile`, `export` |
 | Text and pipeline | `text.psm1` | `upper`, `lower`, `xargs`, `emails` |
 | Network, web and AI | `net.psm1` | `public-ip`, `jcurl`, `summarize`, `wol` |
+| SSH | `ssh.psm1` | `Get-SshConfigHosts`, `New-SshKeyPair`, `Copy-SshId`, `Set-SshKeyAcl` |
 | .NET and dev tooling | `dotnet.psm1` | `Get-Solutions`, `Start-Project`, `Find-DbContexts`, `New-Func` |
 | Prompt, shell and appearance | `prompt.psm1` | `Switch-Prompt`, `Write-CurrentDir`, `Greet`, `Edit-Profile` |
 | Crypto | `crypto.psm1` | `Get-Key`, `Get-AesEncrypted` |
@@ -80,7 +81,6 @@ surmene/
 └── *.psm1           # one file per theme (see the table above)
 tests/               # Pester v5 tests, one file per theme
 docs/                # README.md (documentation home) · COMMANDS.md · BUILD.md · MIGRATION.md · _config.yml · img/
-_incubation/         # candidate commands, not part of the module yet — see _incubation/README.md
 ```
 
 ## Development

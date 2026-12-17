@@ -32,7 +32,7 @@ Describe 'surmene manifest' {
 
     It 'keeps the module identity' {
         $Manifest.Guid.ToString() | Should -Be 'd228f415-46aa-4d22-b5e0-942858b73f78'
-        $Manifest.Version.ToString() | Should -Be '0.2.0'
+        $Manifest.Version.ToString() | Should -Be '0.3.0'
     }
 
     It 'targets PowerShell 7 on Core only' {
