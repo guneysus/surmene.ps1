@@ -1,14 +1,19 @@
-# CI for the surmene PowerShell module: lint and test on every push and pull request.
+# CI for the surmene PowerShell module: lint and test when a merge lands on main, and nothing else.
 #
-# Deliberately no publish step. Publishing to PowerShell Gallery is a manual, deliberate act (`Publish-Module`
-# with a key held outside the repository), so nothing here can release a version by accident.
+# Deliberately narrow. This is a private repository, where every run spends Actions minutes, so a pull request does
+# not start one: the tests run against main once the merge is in. Union the cost against the trade-off — a branch
+# whose tests are red is only discovered after it has been merged.
+#
+# workflow_dispatch is here for an on-demand run. It never fires by itself.
+#
+# Deliberately no publish step either: publishing to PowerShell Gallery is a manual act (`Publish-Module` with a key
+# held outside the repository), so nothing here can release a version by accident.
 
 name: ci
 
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
