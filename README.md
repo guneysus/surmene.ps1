@@ -80,6 +80,7 @@ surmene/
 └── *.psm1           # one file per theme (see the table above)
 tests/               # Pester v5 tests, one file per theme
 docs/                # README.md (documentation home) · COMMANDS.md · BUILD.md · MIGRATION.md · _config.yml · img/
+_incubation/         # candidate commands, not part of the module yet — see _incubation/README.md
 ```
 
 ## Development

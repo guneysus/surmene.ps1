@@ -62,6 +62,14 @@ container lifetimes the way CI does.
 GitHub Pages publishes this folder as a site — *Settings → Pages → Deploy from a branch → `main` /docs*. The home page
 is the `README.md` in here, served as the index by `jekyll-readme-index`, so there is no separate index to keep in step.
 
+## Candidate commands
+
+A command that is not ready to ship lives in **`_incubation/`** — one file per command, dot-sourced in a session. It is
+outside `surmene/` and `tests/`, so CI neither lints nor tests it: it is the scratchpad in front of the module. When it
+earns its place, move it into a theme module and add the test and the command-index row, because the guard tests fail
+until those agree. [`_incubation/README.md`](../_incubation/README.md) has the convention and `TEMPLATE.ps1` the shape to
+copy.
+
 ## Publishing a release
 
 **Publishing is triggered by a GitHub release**, from `main` — `.github/workflows/release.yml`:
