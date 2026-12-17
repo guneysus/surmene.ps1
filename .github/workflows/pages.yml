@@ -1,0 +1,53 @@
+# Build and deploy the documentation site, but only when the documentation changes.
+#
+# This repository used GitHub Pages' legacy "deploy from a branch" publishing, which rebuilds the site on every push to
+# main — including the pushes that only touch the module or the tests. Pages now deploys from this workflow instead, so
+# the build is scoped to `docs/**` (plus this file, so editing the pipeline still rebuilds).
+#
+# The site is built with GitHub's own `jekyll-build-pages` action, which is the same builder and the same GitHub Pages
+# gem set the legacy path used. That matters: it is what makes `docs/README.md` the site's index page
+# (`jekyll-readme-index`) and what rewrites the relative `.md` links to `.html` (`jekyll-relative-links`). Building the
+# files some other way would silently change both.
+
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch: # to rebuild the site without touching docs/
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/configure-pages@v5
+      - name: Build with Jekyll, from docs/ into _site/
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
+      - uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
