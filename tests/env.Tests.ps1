@@ -3,15 +3,16 @@ if (-not $pester -or $pester.Version -lt [version]'5.0.0') {
     throw 'Pester v5 or later is required. Install-Module Pester -MinimumVersion 5.0.0 -Scope CurrentUser -Force'
 }
 
+# Fixture placement, learned from a suite that passed locally and failed on the runner:
+#   * Pester empties a container's TestDrive as soon as that container finishes, so a fixture written in a
+#     file-level BeforeAll is gone by the time the second Describe runs;
+#   * a file-level BeforeEach is rejected — "Each test setup is not supported in root";
+#   * a helper function defined at file level is not visible inside a container.
+# So every Describe that needs the .env writes it itself, in its own BeforeAll.
+
 BeforeAll {
     $script:ManifestPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'surmene/surmene.psd1'
     $script:Module = Import-Module -Name $ManifestPath -PassThru -Force
-    $script:envFile = Join-Path $TestDrive '.env'
-    @'
-# a comment
-SURMENE_TEST_ONE=first
-SURMENE_TEST_TWO=second value
-'@ | Set-Content -LiteralPath $script:envFile
 }
 AfterAll {
     if ($script:Module) { Remove-Module -ModuleInfo $script:Module -Force -ErrorAction SilentlyContinue }
@@ -19,6 +20,15 @@ AfterAll {
 }
 
 Describe 'Import-Env' {
+    BeforeAll {
+        $script:envFile = Join-Path $TestDrive '.env'
+        @'
+# a comment
+SURMENE_TEST_ONE=first
+SURMENE_TEST_TWO=second value
+'@ | Set-Content -LiteralPath $script:envFile
+    }
+
     It 'sets environment variables from the file' {
         Import-Env -Path $envFile
         $env:SURMENE_TEST_ONE | Should -Be 'first'
@@ -41,9 +51,26 @@ Describe 'Import-Env' {
 }
 
 Describe 'Resolve-EnvFilePath' {
+    BeforeAll {
+        $script:envFile = Join-Path $TestDrive '.env'
+        @'
+# a comment
+SURMENE_TEST_ONE=first
+SURMENE_TEST_TWO=second value
+'@ | Set-Content -LiteralPath $script:envFile
+    }
+
     It 'finds the .env in the current directory' {
         Push-Location $TestDrive
-        try { Resolve-EnvFilePath | Should -Be (Get-Item -LiteralPath $envFile).FullName }
+        try {
+            $found = Resolve-EnvFilePath
+            $found | Should -Not -BeNullOrEmpty
+            # assert the contract, not the string: the function once returned an empty string for a hidden
+            # .env, and an empty result compared to an empty expectation passes
+            Test-Path -LiteralPath $found | Should -BeTrue
+            # -Force, because a dotfile needs it on Linux
+            $found | Should -Be (Get-Item -Force -LiteralPath $envFile).FullName
+        }
         finally { Pop-Location }
     }
 
@@ -55,6 +82,15 @@ Describe 'Resolve-EnvFilePath' {
 }
 
 Describe 'Read-Env' {
+    BeforeAll {
+        $script:envFile = Join-Path $TestDrive '.env'
+        @'
+# a comment
+SURMENE_TEST_ONE=first
+SURMENE_TEST_TWO=second value
+'@ | Set-Content -LiteralPath $script:envFile
+    }
+
     It 'reports what it applied' {
         Push-Location $TestDrive
         try {
