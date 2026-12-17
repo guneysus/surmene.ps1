@@ -1,0 +1,139 @@
+# Publish a new version of the module to MyGet when a release is published from main.
+#
+# A release is the deliberate act, so nothing here can publish by accident:
+#   * the workflow runs on `release: published`, not on a push;
+#   * the release tag must match the manifest's ModuleVersion — a mismatch fails the run rather than publishing a
+#     mislabelled version;
+#   * the tagged commit must be on main, or the run warns and publishes nothing;
+#   * a manual dispatch defaults to a **dry run**, which builds and validates the package and pushes nothing.
+#
+# The feed is public: https://www.myget.org/F/guneysu/ — the same feed that holds 0.0.1 to 0.0.6 of this module, so
+# 0.2.0 continues that package rather than starting a new one.
+#
+# The MyGet API key is never in the repository. Store it once with:
+#     gh secret set MYGET_API_KEY
+#
+# Nothing is published to the PowerShell Gallery here; `Publish-Module -Repository PSGallery` would be one more step.
+
+name: release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and validate the package without pushing it
+        type: boolean
+        default: true
+      version:
+        description: Version to publish; defaults to the manifest's ModuleVersion
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the ancestry check needs more than the tagged commit
+
+      - name: Check the version, and that the release came from main
+        id: guard
+        run: |
+          $manifestVersion = (Test-ModuleManifest -Path ./surmene/surmene.psd1).Version.ToString()
+          Write-Host "manifest ModuleVersion : $manifestVersion"
+
+          $version = $manifestVersion
+          $publish = $true
+          $reason = 'a manual dispatch'
+
+          if ('${{ github.event_name }}' -eq 'release') {
+              $tag = '${{ github.event.release.tag_name }}'
+              $bareTag = $tag -replace '^v', ''
+              Write-Host "release tag            : $tag"
+
+              if ($bareTag -ne $manifestVersion) {
+                  throw "the tag '$tag' does not match ModuleVersion $manifestVersion in the manifest — bump the manifest and re-tag, or correct the tag"
+              }
+
+              git fetch --no-tags --quiet origin main
+              git merge-base --is-ancestor '${{ github.sha }}' origin/main
+              if ($LASTEXITCODE -ne 0) {
+                  $publish = $false
+                  $reason = "the release is tagged from a commit that is not on main"
+                  Write-Host "::warning::$reason, so nothing will be published"
+              }
+              else {
+                  $reason = "release $tag, from main"
+              }
+          }
+          elseif ('${{ inputs.version }}') {
+              $version = '${{ inputs.version }}'
+          }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "publish=$($publish.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "reason=$reason" >> $env:GITHUB_OUTPUT
+
+      - name: Install test dependencies
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -MinimumVersion 5.0.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          if (-not (Get-Module PowerShellGet -ListAvailable)) {
+              Write-Host 'PowerShellGet is absent; installing it from the Gallery'
+              Install-Module PowerShellGet -Scope CurrentUser -Force -SkipPublisherCheck
+          }
+          Get-Module Pester, PSScriptAnalyzer, PowerShellGet -ListAvailable |
+              Select-Object Name, Version | Format-Table -AutoSize | Out-String | Write-Host
+
+      - name: Lint and test before anything is published
+        run: |
+          Invoke-ScriptAnalyzer -Path ./surmene -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+          $result = Invoke-Pester -Path ./tests -Output Detailed -PassThru
+          Write-Host "passed $($result.PassedCount)  failed $($result.FailedCount)"
+          if ($result.FailedCount -gt 0) { throw "$($result.FailedCount) test(s) failed, so nothing is published" }
+
+      - name: Register the MyGet feed
+        run: |
+          $feed = 'https://www.myget.org/F/guneysu/api/v2'
+          Register-PSRepository -Name myget -SourceLocation $feed -PublishLocation "$feed/package" -InstallationPolicy Trusted
+          Get-PSRepository -Name myget | Format-List Name, SourceLocation, PublishLocation, InstallationPolicy
+
+      - name: Publish surmene ${{ steps.guard.outputs.version }} to MyGet
+        if: ${{ steps.guard.outputs.publish == 'true' && inputs.dry_run != true }}
+        env:
+          MYGET_API_KEY: ${{ secrets.MYGET_API_KEY }}
+        run: |
+          if (-not $env:MYGET_API_KEY) {
+              throw 'MYGET_API_KEY is not set for this repository. Add it with: gh secret set MYGET_API_KEY'
+          }
+          Publish-Module -Path ./surmene -Repository myget -NuGetApiKey $env:MYGET_API_KEY -Verbose -Confirm:$false
+
+          @"
+          ### Published
+
+          ``surmene ${{ steps.guard.outputs.version }}`` → <https://www.myget.org/F/guneysu/>
+
+          ${{ steps.guard.outputs.reason }}
+          "@ >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Dry run — build the package, push nothing
+        if: ${{ steps.guard.outputs.publish == 'true' && inputs.dry_run == true }}
+        run: |
+          Publish-Module -Path ./surmene -Repository myget -NuGetApiKey 'dry-run' -WhatIf
+
+          @"
+          ### Dry run
+
+          ``surmene ${{ steps.guard.outputs.version }}`` built and validated against <https://www.myget.org/F/guneysu/>.
+          Nothing was pushed. Re-run this workflow with **dry_run** off, or publish a release from main, to publish.
+          "@ >> $env:GITHUB_STEP_SUMMARY

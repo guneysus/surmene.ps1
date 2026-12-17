@@ -62,10 +62,47 @@ container lifetimes the way CI does.
 GitHub Pages publishes this folder as a site — *Settings → Pages → Deploy from a branch → `main` /docs*. The home page
 is the `README.md` in here, served as the index by `jekyll-readme-index`, so there is no separate index to keep in step.
 
-## Publishing
+## Publishing a release
 
-To publish the module to the PowerShell Gallery:
+**Publishing is triggered by a GitHub release**, from `main` — `.github/workflows/release.yml`:
+
+1. Bump `ModuleVersion` in `surmene/surmene.psd1`, commit it to `main`, and let CI go green.
+2. Create a release from `main` with a matching tag (`v0.2.0` for `ModuleVersion = '0.2.0'`).
+3. The workflow checks the tag against the manifest, checks the tagged commit is on `main`, lints and tests, and
+   publishes to the MyGet feed **<https://www.myget.org/F/guneysu/>** — the feed that already holds `0.0.1`–`0.0.6`
+   of this module, so the version continues that package.
+
+The tag and the manifest must agree: a mismatch **fails the run** rather than publishing a mislabelled version, and a
+release not from `main` publishes nothing and says so.
+
+The MyGet API key is a repository secret and never lives in the repository:
+
+```bash
+gh secret set MYGET_API_KEY      # paste the key from myget.org -> Profile -> Security -> API keys
+```
+
+### Trying it without publishing
+
+Run the workflow by hand — a manual dispatch **defaults to a dry run**, which registers the feed, builds the package
+and pushes nothing:
+
+```bash
+gh workflow run release.yml -f dry_run=true
+gh run watch
+```
+
+### Publishing by hand
+
+Same thing, in a session, if CI is unavailable:
 
 ```powershell
-Publish-Module -Path ./surmene -NuGetApiKey $ApiKey
+Register-PSRepository -Name myget `
+    -SourceLocation 'https://www.myget.org/F/guneysu/api/v2' `
+    -PublishLocation 'https://www.myget.org/F/guneysu/api/v2/package' `
+    -InstallationPolicy Trusted
+
+Publish-Module -Path ./surmene -Repository myget -NuGetApiKey $env:MYGET_API_KEY
 ```
+
+The PowerShell Gallery is not used yet; `Publish-Module -Repository PSGallery` with the module name `surmene` — free
+there — would be one more step in the workflow if that is wanted.
