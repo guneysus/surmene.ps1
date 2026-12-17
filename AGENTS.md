@@ -1,0 +1,149 @@
+# surmene.ps1
+
+The PowerShell half of surmene: a personal PowerShell 7 module of the small commands worth having to hand.
+
+It is named from the Turkish knives made in Sürmene, for the same reason as the .NET library beside it in the incubation
+repository — many blades, always to hand. The `.ps1` suffix keeps the module's name from colliding with the `surmene`
+NuGet package, while the module itself is published as `surmene`.
+
+## Project overview
+
+A toolkit, not a framework: git helpers, filesystem and navigation shortcuts, environment tooling, SSH helpers, prompt
+styles, .NET and EF helpers, and a few local-AI conveniences. **78 commands across eleven theme submodules**, one theme
+per file, with a command index grouped the same way so the code and the documentation sit on one axis.
+
+Developed with an agentic approach, in the open: the repository is public, the module is published from it to a public
+MyGet feed, and its documentation is served from it by GitHub Pages.
+
+## Repository layout
+
+```text
+surmene.ps1/
+├── AGENTS.md                  # this file: guidance for agents
+├── README.md                  # the project's front page
+├── CHANGELOG.md               # release by release, including every rename
+├── LICENSE                    # MIT
+├── PSScriptAnalyzerSettings.psd1   # lint settings; each exclusion carries its reason
+├── surmene/
+│   ├── surmene.psd1           # manifest — hand-written, declares the themes and the exports
+│   ├── surmene.psm1           # root module — load-time initialisation only
+│   └── *.psm1                 # one file per theme, eleven of them
+├── tests/                     # Pester tests, one file per theme, plus the guards
+├── docs/                      # the documentation, published by GitHub Pages
+└── .github/workflows/         # ci, release, pages
+```
+
+## The rules the tests enforce
+
+These are not style preferences — tests fail if they are broken, and the tests are the specification for how to add a
+command. Read them before changing the module.
+
+- **One theme = one file = one section of the index.** A new theme means a new `surmene/<theme>.psm1`, declared in the
+  manifest's `NestedModules`; the structure guard fails until the manifest and the files on disk agree.
+- **Every function defined in a theme file must be exported.** No private helpers: inline them, or put them in their own
+  file and export them. The structure guard fails otherwise.
+- **Every exported command needs a row in `docs/COMMANDS.md`**, with the command name in backticks as the first cell,
+  written *above* the "Wrappers created at load time" heading — the documentation guard reads only the tables before it.
+- **The manifest is written and edited by hand.** Never regenerate it: a `New-ModuleManifest`-based reinit emits a fresh
+  `GUID` and resets the version, which breaks the identity of a published module.
+- **`FunctionsToExport` and `AliasesToExport` are explicit lists.** Never a wildcard: that would export whatever happens
+  to be in scope, helpers included.
+- Tests pin things that must not drift — the `GUID`, and `ModuleVersion`. A deliberate version bump therefore also
+  updates `tests/surmene.Tests.ps1`, and that friction is the point.
+
+## Conventions
+
+- **An approved verb on the function, with any legacy name kept as an alias** — the surface gets correct, muscle memory
+  survives. Never alias a name the platform already owns: `ssh-copy-id` is a real binary, so it is not an alias here.
+- **Comment-based help on everything** — synopsis, description, parameters, at least one example, and `.OUTPUTS`.
+- **`[CmdletBinding()]`**, plus `SupportsShouldProcess` on anything that changes something, including something remote.
+- **Emit objects, never formatted tables.** A function ending in `Format-Table` cannot be piped or filtered.
+- **Never build a path by hand.** `Join-Path`, `Split-Path`, `[IO.Path]::PathSeparator`; a backslash is an ordinary
+  character on Linux, and `"$HOME\.ssh\x"` is one filename there.
+- **Adapt rather than drop** when a Windows-only tool has a real equivalent — `icacls` and `chmod` are one command with
+  a platform branch. When a tool is missing, name it in the error instead of returning quietly.
+- **Say what it does not protect.** The crypto and SSH helpers are for convenience; their help should be honest about
+  that, and a private key must never be printed, logged or committed. Only `.pub` is shareable.
+- **LF line endings**, and a UTF-8 BOM on PowerShell files carrying non-ASCII (the analyzer checks for it).
+- **No secrets in the repository.** Credentials come from the environment or from CI secrets.
+
+## Development workflow
+
+```powershell
+Import-Module ./surmene/surmene.psd1 -Force     # load the working copy
+Invoke-Pester -Path ./tests -Output Detailed    # tests, as ONE process — see below
+Invoke-ScriptAnalyzer -Path ./surmene -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+Test-ModuleManifest ./surmene/surmene.psd1      # manifest sanity
+```
+
+Run the suite as a **single** `Invoke-Pester` call, the way CI does. A loop that runs one file per process hides things:
+Pester empties a container's `TestDrive` when that container finishes, so a fixture written in a file-level `BeforeAll`
+is gone by the second `Describe`, and an assertion comparing two possibly-empty values will happily pass while the
+fixture is missing.
+
+A command that is not ready to ship starts outside the module, in a folder named `_incubation/` at the repository root
+(files there are neither linted nor tested, which is the point). Promoting one is an ordinary change to the module: move
+it into its theme file, add the test, add the index row, bump the version, add a changelog entry, delete the file. Fix
+what the review finds before promoting: the recurring defects are hand-built paths, a getter that writes, `Format-Table`
+output, a silent return when a tool is missing, and a write to a remote that is not idempotent.
+
+## Documentation
+
+The documentation moves in lockstep with the code, because two of its claims are tested:
+
+- `docs/COMMANDS.md` — the command index, grouped by theme, with `†` marking commands that need an external tool.
+- `README.md` and `docs/README.md` — the second mirrors the first with its links made relative, so it works both when
+  browsing `docs/` and on the published site. Keep the two in step; the diff is mechanical (normalise the relative
+  links back to root-relative and compare).
+- `CHANGELOG.md` — every rename, and every defect fixed while promoting.
+- `docs/BUILD.md` — the development and release procedure in full.
+
+The site is built by GitHub Pages from `docs/` only, and it serves `docs/README.md` as its index. Two consequences: a
+page's title comes from the first heading, so nothing goes above the `#` (a comment above it silently costs the page its
+title), and the theme tables in both READMEs must agree or the site documents a theme that no longer exists.
+
+## Releasing
+
+**A version is released by creating a GitHub release from `main`, after the version in the manifest has been bumped.**
+The order matters, and the workflow enforces the parts it can:
+
+1. Bump `ModuleVersion` in `surmene/surmene.psd1` — a fix is a patch, new commands are a minor version.
+2. Update the version pinned in `tests/surmene.Tests.ps1`, and add a `CHANGELOG.md` entry.
+3. Commit and push to `main`. Wait for `ci` to go green: the release workflow runs the same tests again before it
+   publishes anything.
+4. Create the release from `main`, with a tag that **matches the manifest exactly**:
+
+   ```bash
+   gh release create v0.3.0 --repo guneysus/surmene.ps1 --target main \
+       --title "surmene 0.3.0" --generate-notes
+   ```
+
+   `--target main` matters: it puts the tag on `main`'s tip, which is what the workflow's ancestry check requires. Do
+   not pass `--draft` — a draft triggers nothing; publishing it later does. A prerelease triggers the same event, so its
+   tag must still equal the manifest version.
+5. The `release` workflow then checks the tag against the manifest, checks the commit is on `main`, lints, runs the
+   suite, publishes to the MyGet feed `guneysu`, and writes the install instructions and package URL into the release
+   body. Watch it with `gh run list --workflow release.yml`.
+6. Confirm the package is on the feed:
+
+   ```bash
+   curl -s "https://www.myget.org/F/guneysu/api/v2/Packages?semVerLevel=2.0.0" \
+     | grep -o '<d:Version>[^<]*</d:Version>' | sort -u
+   ```
+
+A tag that does not match the manifest **fails the run rather than publishing a mislabelled version**, and a release not
+from `main` publishes nothing and says so. Nothing publishes from a push. To exercise the pipeline without releasing,
+dispatch it by hand — a manual run defaults to a dry run: `gh workflow run release.yml -f dry_run=true`.
+
+The MyGet API key is a repository secret, `MYGET_API_KEY`, and never appears in the repository or in a workflow file.
+Set it with `gh secret set MYGET_API_KEY`.
+
+## CI/CD
+
+- **`ci.yml`** — the manifest check, PSScriptAnalyzer and the whole suite, on a push to `main` and on nothing else. It
+  never publishes; a pull request starts no run at all.
+- **`release.yml`** — publishing, triggered by a published release from `main`. Dry runs by default when dispatched by
+  hand.
+- **`pages.yml`** — builds and deploys the documentation site, only for changes under `docs/` (or to the workflow
+  itself). It builds with GitHub's own Jekyll action, which is what makes `docs/README.md` the site index and rewrites
+  the relative `.md` links to `.html`.

@@ -77,6 +77,12 @@ the middle of that list: the structure guard fails until the manifest's `NestedM
 the documentation guard fails until every exported command is in the index. Nothing should sit in such a folder for
 long — an untouched candidate is a decision nobody has made.
 
+## Working with an agent
+
+`AGENTS.md` at the repository root is the written contract for an AI agent working here: the layout, the rules the guard
+tests enforce, the documentation that has to move in lockstep, and the release procedure below. Read it before changing
+the module — most of what it says is enforced by a failing test rather than by taste.
+
 ## Publishing a release
 
 **Publishing is triggered by a GitHub release**, from `main` — `.github/workflows/release.yml`:
