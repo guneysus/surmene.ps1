@@ -56,9 +56,8 @@ Commands are grouped into ten themes; each theme is one submodule file under `su
 **Full command index: [`docs/COMMANDS.md`](docs/COMMANDS.md)** — every command with its alias and one-line
 description, grouped by theme. One theme here is one file in `surmene/`.
 
-The same documentation is published as a site from the `docs/` folder — GitHub Pages, *Deploy from a branch*, `main` /
-docs, with [`docs/README.md`](docs/README.md) as the home page — at
-**<https://guneysus.github.io/surmene.ps1/>** once the repository is public.
+**Documentation site: <https://guneysus.github.io/surmene.ps1/>** — published by GitHub Pages from the `docs/` folder
+(*Deploy from a branch*, `main` / docs), with [`docs/README.md`](docs/README.md) as its home page.
 
 ## Layout
 
