@@ -1,0 +1,48 @@
+# CI for the surmene PowerShell module: lint and test on every push and pull request.
+#
+# Deliberately no publish step. Publishing to PowerShell Gallery is a manual, deliberate act (`Publish-Module`
+# with a key held outside the repository), so nothing here can release a version by accident.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install test dependencies
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          # -SkipPublisherCheck: the runner's Pester is signed by a publisher that the module version may not match
+          Install-Module Pester -MinimumVersion 5.0.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          Get-Module Pester, PSScriptAnalyzer -ListAvailable |
+            Select-Object Name, Version | Format-Table -AutoSize | Out-String | Write-Host
+
+      - name: Manifest is valid
+        run: |
+          $manifest = Test-ModuleManifest -Path ./surmene/surmene.psd1
+          Write-Host "$($manifest.Name) $($manifest.Version) — $($manifest.ExportedFunctions.Count) exported commands"
+
+      - name: Lint
+        run: Invoke-ScriptAnalyzer -Path ./surmene -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+
+      - name: Test
+        run: |
+          $result = Invoke-Pester -Path ./tests -Output Detailed -PassThru
+          Write-Host "passed $($result.PassedCount)  failed $($result.FailedCount)  skipped $($result.SkippedCount)"
+          if ($result.FailedCount -gt 0) { exit 1 }

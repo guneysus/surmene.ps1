@@ -1,0 +1,21 @@
+# PowerShell / Pester test results and artifacts
+TestResults/
+*.clover
+*.coverage
+*.nupkg
+*.snupkg
+
+# Module output / build artifacts
+out/
+output/
+bin/
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.suo
+*.user
+
+# OS generated
+Thumbs.db
+.DS_Store
