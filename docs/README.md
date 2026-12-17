@@ -1,7 +1,7 @@
+# surmene documentation
+
 <!-- Mirrors the repository README, with the links to its neighbours relative to this folder so they resolve both when
      browsing docs/ on GitHub and on the published site. Keep the two in step when either changes. -->
-
-# surmene documentation
 
 <p align="center">
   <img src="img/logo.jpg" alt="The surmene logo: a Sürmene knife beside the words SÜRMENE POWERSHELL" width="380">
