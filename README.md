@@ -7,11 +7,19 @@ Named after the knives made in Sürmene (Trabzon), for the same reason: many bla
 
 ## Install
 
-From PowerShell Gallery (recommended):
+From MyGet (the feed is public — no credentials needed):
 
 ```powershell
-Install-Module -Name surmene -Scope CurrentUser
+Register-PSRepository -Name guneysu `
+    -SourceLocation 'https://www.myget.org/F/guneysu/api/v2' `
+    -PublishLocation 'https://www.myget.org/F/guneysu/api/v2/package' `
+    -InstallationPolicy Trusted
+
+Install-Module -Name surmene -Repository guneysu -Scope CurrentUser
 ```
+
+[Package on MyGet](https://www.myget.org/feed/guneysu/package/nuget/surmene) — the feed also carries `0.0.1` to `0.0.6`
+of the older module, so this version continues that package. The module is not on the PowerShell Gallery.
 
 From a checkout:
 

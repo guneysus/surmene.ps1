@@ -35,7 +35,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write # editing the release to link the package it just published
 
 jobs:
   publish:
@@ -122,6 +122,47 @@ jobs:
           $feed = 'https://www.myget.org/F/guneysu/api/v2'
           Register-PSRepository -Name myget -SourceLocation $feed -PublishLocation "$feed/package" -InstallationPolicy Trusted
           Get-PSRepository -Name myget | Format-List Name, SourceLocation, PublishLocation, InstallationPolicy
+
+      # The release should say how to install what it published, and this workflow is the only thing that knows the
+      # version for certain. Idempotent: a release that already links its package is left alone.
+      - name: Link the published package from the release
+        if: ${{ github.event_name == 'release' && steps.guard.outputs.publish == 'true' && steps.guard.outputs.push == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+          VERSION: ${{ steps.guard.outputs.version }}
+        run: |
+          $url = "https://www.myget.org/F/guneysu/package/nuget/surmene/$env:VERSION"
+
+          # [string] so a failed read cannot become $null: `$null + "`n`n" + $section` would replace the release body
+          # with the section alone and quietly lose the generated notes.
+          $body = [string](gh release view $env:TAG --json body --jq .body)
+          if ($LASTEXITCODE -ne 0) {
+              throw "could not read the body of release $env:TAG, so nothing was changed"
+          }
+
+          if ($body -match [regex]::Escape($url)) {
+              Write-Host "release $env:TAG already links $url"
+              exit 0
+          }
+
+          $section = @(
+              '## Install'
+              ''
+              'From MyGet — the feed is public, so no credentials are needed:'
+              ''
+              '```powershell'
+              "Register-PSRepository -Name guneysu -SourceLocation 'https://www.myget.org/F/guneysu/api/v2' -PublishLocation 'https://www.myget.org/F/guneysu/api/v2/package' -InstallationPolicy Trusted"
+              'Install-Module -Name surmene -Repository guneysu -Scope CurrentUser'
+              '```'
+              ''
+              "- **Package**: <$url>"
+              '- **Documentation**: <https://guneysus.github.io/surmene.ps1/>'
+              '- **Command index**: <https://guneysus.github.io/surmene.ps1/COMMANDS>'
+          ) -join "`n"
+
+          ($body.TrimEnd() + "`n`n" + $section) | gh release edit $env:TAG --notes-file -
+          Write-Host "linked $url from release $env:TAG"
 
       - name: Publish surmene ${{ steps.guard.outputs.version }} to MyGet
         if: ${{ steps.guard.outputs.publish == 'true' }}

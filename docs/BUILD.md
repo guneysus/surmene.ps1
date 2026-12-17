@@ -70,7 +70,9 @@ is the `README.md` in here, served as the index by `jekyll-readme-index`, so the
 2. Create a release from `main` with a matching tag (`v0.2.0` for `ModuleVersion = '0.2.0'`).
 3. The workflow checks the tag against the manifest, checks the tagged commit is on `main`, lints and tests, and
    publishes to the MyGet feed **<https://www.myget.org/F/guneysu/>** — the feed that already holds `0.0.1`–`0.0.6`
-   of this module, so the version continues that package.
+   of this module, so the version continues that package. It then writes the install instructions and the package URL
+   (`https://www.myget.org/feed/guneysu/package/nuget/surmene/<version>`) into the release body, so the release says
+   how to install what it published.
 
 The tag and the manifest must agree: a mismatch **fails the run** rather than publishing a mislabelled version, and a
 release not from `main` publishes nothing and says so.
