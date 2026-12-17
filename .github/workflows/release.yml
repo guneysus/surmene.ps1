@@ -148,8 +148,11 @@ jobs:
           $env:REASON
           "@ >> $env:GITHUB_STEP_SUMMARY
           }
+          # A dry run of a version that is already on the feed fails here instead of printing its What-if line:
+          # Publish-Module checks for an existing version even under -WhatIf. 'cannot be published as the current
+          # version ... is already available' is proof the version is live, not a broken pipeline.
           else {
-              Publish-Module -Path ./surmene -Repository myget -NuGetApiKey 'dry-run' -WhatIf
+            Publish-Module -Path ./surmene -Repository myget -NuGetApiKey 'dry-run' -WhatIf
 
           @"
           ### Dry run
