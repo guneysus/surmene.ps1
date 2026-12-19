@@ -21,7 +21,7 @@ MyGet feed, and its documentation is served from it by GitHub Pages.
 surmene.ps1/
 ├── AGENTS.md                  # this file: guidance for agents
 ├── README.md                  # the project's front page
-├── CHANGELOG.md               # release by release, including every rename
+├── CHANGELOG.md               # release by release, as a table of what happened to each command
 ├── LICENSE                    # MIT
 ├── PSScriptAnalyzerSettings.psd1   # lint settings; each exclusion carries its reason
 ├── surmene/
@@ -50,6 +50,11 @@ command. Read them before changing the module.
   to be in scope, helpers included.
 - Tests pin things that must not drift — the `GUID`, and `ModuleVersion`. A deliberate version bump therefore also
   updates `tests/surmene.Tests.ps1`, and that friction is the point.
+- **The changelog's newest released heading equals `ModuleVersion`.** Each release carries a table of what happened to
+  every command — `Added`, `Removed`, `Updated`, `Renamed`, with the reason in a note — and the changelog guard fails
+  when the newest released heading and the manifest disagree, when a release row uses a word outside those four, or when
+  the `## Unreleased` section has gone missing. Work in progress goes under `## Unreleased`; releasing moves those rows
+  into a section for the new version.
 
 ## Conventions
 
@@ -95,7 +100,8 @@ The documentation moves in lockstep with the code, because two of its claims are
 - `README.md` and `docs/README.md` — the second mirrors the first with its links made relative, so it works both when
   browsing `docs/` and on the published site. Keep the two in step; the diff is mechanical (normalise the relative
   links back to root-relative and compare).
-- `CHANGELOG.md` — every rename, and every defect fixed while promoting.
+- `CHANGELOG.md` — a table per release of what happened to each command, with an alias in its command's own row and
+  anything that is not a command on an `Also` line below the table.
 - `docs/BUILD.md` — the development and release procedure in full.
 
 The site is built by GitHub Pages from `docs/` only, and it serves `docs/README.md` as its index. Two consequences: a
@@ -108,7 +114,8 @@ title), and the theme tables in both READMEs must agree or the site documents a 
 The order matters, and the workflow enforces the parts it can:
 
 1. Bump `ModuleVersion` in `surmene/surmene.psd1` — a fix is a patch, new commands are a minor version.
-2. Update the version pinned in `tests/surmene.Tests.ps1`, and add a `CHANGELOG.md` entry.
+2. Update the version pinned in `tests/surmene.Tests.ps1`, and move the rows under `## Unreleased` in `CHANGELOG.md` into
+   a section for the new version — the changelog guard fails until the newest released heading matches the manifest.
 3. Commit and push to `main`. Wait for `ci` to go green: the release workflow runs the same tests again before it
    publishes anything.
 4. Create the release from `main`, with a tag that **matches the manifest exactly**:
@@ -137,6 +144,11 @@ dispatch it by hand — a manual run defaults to a dry run: `gh workflow run rel
 
 The MyGet API key is a repository secret, `MYGET_API_KEY`, and never appears in the repository or in a workflow file.
 Set it with `gh secret set MYGET_API_KEY`.
+
+**A link to the feed is one of two URL families, and the wrong one is a 404 rather than a redirect.** A package page is
+`https://www.myget.org/feed/<feed>/package/nuget/<id>/<version>`; the feed root and the NuGet v2 API are
+`https://www.myget.org/F/<feed>`. Release bodies get the first form, with the version the run just published, and the
+README uses it without a version so it cannot go stale.
 
 ## CI/CD
 
