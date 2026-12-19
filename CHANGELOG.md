@@ -26,7 +26,9 @@ was published.
 
 | Change | Function | Note |
 |---|---|---|
-| — | — | Nothing yet. |
+| Added | `Get-EmptyDirectory` | List the directories that hold nothing, as objects that can be piped, filtered and sorted. Hidden entries count as content, so a directory holding only a `.gitignore` is not reported as empty; `-EmptyOfFiles` matches the wider thing, a tree with no files anywhere inside it. |
+
+**Also** - `fs.psm1` gained the command, the manifest's `FunctionsToExport` and `AliasesToExport` were extended, and the command index, `tests/fs.Tests.ps1` and the command count in `AGENTS.md` were updated to match. `ModuleVersion` is unchanged: this is work in progress, and the release that carries it moves these rows into a version of its own.
 
 ## 0.3.0 — 2026-12-17
 

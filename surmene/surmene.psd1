@@ -51,6 +51,7 @@
         'gf'
         # fs.psm1
         'Invoke-ListDirectoryList'
+        'Get-EmptyDirectory'
         'Invoke-CopyFullPath'
         'Invoke-Touch'
         'Get-MagicBytes'
@@ -136,6 +137,7 @@
         'clone'
         'branch-name'
         'lsd'
+        'led'
         'cfp'
         'touch'
         'title'

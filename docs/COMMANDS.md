@@ -29,6 +29,7 @@ in. Commands marked `†` need an external tool (noted in the row).
 | Command | Alias | What it does |
 |---|---|---|
 | `Invoke-ListDirectoryList` | `lsd` | List directories only, in the current location. |
+| `Get-EmptyDirectory` | `led` | List the directories that hold nothing. Hidden entries count as content, so a directory holding only a `.gitignore` is not reported; `-EmptyOfFiles` matches a tree with no files anywhere inside it. |
 | `Invoke-CopyFullPath` | `cfp` | Resolve a path and copy the absolute path to the clipboard. † |
 | `Invoke-Touch` | `touch` | Create a file, or bump its timestamp if it already exists. |
 | `Get-MagicBytes` | `magix` | Show the first two bytes of a file (magic number) as hex. |
