@@ -72,7 +72,8 @@ style (approved verb, comment-based help, `[CmdletBinding()]`, no machine-specif
 tables) so that promoting it is a move rather than a rewrite.
 
 Promotion is an ordinary change to the module: move the command into its theme file, add a test file under `tests/`, add
-its row to `docs/COMMANDS.md`, bump `ModuleVersion`, add a changelog entry, and delete the file. Two guard tests hold
+its row to `docs/COMMANDS.md`, add its row to the `## Unreleased` table in `CHANGELOG.md`, bump `ModuleVersion`,
+and delete the file. Two guard tests hold
 the middle of that list: the structure guard fails until the manifest's `NestedModules` and the theme files agree, and
 the documentation guard fails until every exported command is in the index. Nothing should sit in such a folder for
 long — an untouched candidate is a decision nobody has made.
@@ -87,9 +88,14 @@ the module — most of what it says is enforced by a failing test rather than by
 
 **Publishing is triggered by a GitHub release**, from `main` — `.github/workflows/release.yml`:
 
-1. Bump `ModuleVersion` in `surmene/surmene.psd1`, commit it to `main`, and let CI go green.
-2. Create a release from `main` with a matching tag (`v0.2.0` for `ModuleVersion = '0.2.0'`).
-3. The workflow checks the tag against the manifest, checks the tagged commit is on `main`, lints and tests, and
+1. Bump `ModuleVersion` in `surmene/surmene.psd1` — a fix is a patch, new commands a minor version — and update the
+   version pinned in `tests/surmene.Tests.ps1`, which the changelog guard also holds against the manifest.
+2. Move the `## Unreleased` rows of `CHANGELOG.md` into a new `## <version> — <date>` section: the table of commands
+   added, removed, updated and renamed, with the **Also** and **Notes** lines underneath it. A release whose changes are
+   not in that table is a release nobody wrote down.
+3. Commit and push to `main`, and let CI go green.
+4. Create a release from `main` with a matching tag (`v0.3.0` for `ModuleVersion = '0.3.0'`).
+5. The workflow checks the tag against the manifest, checks the tagged commit is on `main`, lints and tests, and
    publishes to the MyGet feed **<https://www.myget.org/F/guneysu/>** — the feed that already holds `0.0.1`–`0.0.6`
    of this module, so the version continues that package. It then writes the install instructions and the package URL
    (`https://www.myget.org/feed/guneysu/package/nuget/surmene/<version>`) into the release body, so the release says
@@ -98,8 +104,7 @@ the module — most of what it says is enforced by a failing test rather than by
    `Register-PSRepository` needs) are `/F/<feed>`. The wrong family is a 404, not a redirect — verified in both
    directions, which is how the `/F/…/package/nuget/…` link that shipped in the 0.3.0 release body got found. A
    version-less package link (`/feed/<feed>/package/nuget/<id>`) also resolves, so that is what the READMEs point at: it
-   cannot go stale. So the release notes say
-   how to install what it published.
+   cannot go stale.
 
 The tag and the manifest must agree: a mismatch **fails the run** rather than publishing a mislabelled version, and a
 release not from `main` publishes nothing and says so.

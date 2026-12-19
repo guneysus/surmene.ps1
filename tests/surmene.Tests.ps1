@@ -102,6 +102,32 @@ Describe 'documentation guard' {
     }
 }
 
+Describe 'changelog guard' {
+    BeforeAll {
+        $script:changelog = Get-Content -Raw -Path (Join-Path $ModuleRoot 'CHANGELOG.md')
+        # a release row is a table row whose first cell is a bare change word and whose second cell is a command in
+        # backticks — which excludes the header rows, the legend (backticked first cell) and the Unreleased placeholder
+        $script:changeWords = [regex]::Matches($changelog, '(?m)^\|\s*([A-Za-z]+)\s*\|\s*`[^`]') |
+            ForEach-Object { $_.Groups[1].Value }
+        $script:releasedVersions = [regex]::Matches($changelog, '(?m)^##\s+(\d+\.\d+\.\d+)') |
+            ForEach-Object { $_.Groups[1].Value }
+    }
+
+    It 'keeps an Unreleased section, where a change goes before it is released' {
+        $changelog | Should -Match '(?m)^##\s+Unreleased\s*$'
+    }
+
+    It 'names the manifest version as the newest released section' {
+        $releasedVersions | Should -Not -BeNullOrEmpty
+        $releasedVersions[0] | Should -Be $Manifest.Version.ToString()
+    }
+
+    It 'uses only the four change words in its tables' {
+        $unknown = $changeWords | Where-Object { $_ -notin 'Added', 'Removed', 'Updated', 'Renamed' }
+        $unknown | Should -BeNullOrEmpty
+    }
+}
+
 Describe 'load-time initialisation' {
     It 'defines the wrappers whose targets exist' {
         if (Get-Command python3, python, dotnet -ErrorAction SilentlyContinue) {
