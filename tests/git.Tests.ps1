@@ -78,7 +78,11 @@ Describe 'Find-GitHistory' {
     }
 
     It 'returns nothing for a pattern that never appears' {
-        (Find-GitHistory 'zzz-no-such-pattern-zzz') | Should -BeNullOrEmpty
+        # Built at run time on purpose. Written as a literal it would sit in this very file, and from the commit that
+        # adds this test the pattern would match itself — a test that poisons its own fixture. Never search for text
+        # your own test file contains.
+        $absent = 'zzz-' + [guid]::NewGuid().ToString('N') + '-zzz'
+        (Find-GitHistory $absent) | Should -BeNullOrEmpty
     }
 
     It 'honours -MaxCount' {
