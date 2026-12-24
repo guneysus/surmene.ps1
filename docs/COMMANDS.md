@@ -22,6 +22,7 @@ in. Commands marked `†` need an external tool (noted in the row).
 | `Get-CloneCommand` | `clone-command` | Copy a ready-to-run `git clone <origin>` line for the current repo. |
 | `Invoke-Clone` | `clone` | Clone a repo into the repos root (derives the path from the URL) and switch to it. |
 | `New-BranchName` | `branch-name` | Slugify free text into an `ISSUE/description` branch name. |
+| `Find-GitHistory` | | Find commits whose diff contains a pattern, optionally limited to a pathspec such as `*.cs`. |
 | `gs` `gaa` `gd` `gds` `gpull` `gco` `gf` | | One-keystroke git: `status`, `add .`, `diff`, `diff --staged`, `pull`, `checkout`, `fetch --all`. |
 
 ## Filesystem and navigation

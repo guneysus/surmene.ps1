@@ -26,9 +26,10 @@ was published.
 
 | Change | Function | Note |
 |---|---|---|
+| Added | `Find-GitHistory` | Search history, not the working tree, for a text pattern across commits, optionally limited to a pathspec such as `*.cs`. Emits one object per matching commit with its sha, date, author and subject, so the result can be filtered and sorted rather than read off a screen. |
 | Added | `Get-EmptyDirectory` | List the directories that hold nothing, as objects that can be piped, filtered and sorted. Hidden entries count as content, so a directory holding only a `.gitignore` is not reported as empty; `-EmptyOfFiles` matches the wider thing, a tree with no files anywhere inside it. |
 
-**Also** - `fs.psm1` gained the command, the manifest's `FunctionsToExport` and `AliasesToExport` were extended, and the command index, `tests/fs.Tests.ps1` and the command count in `AGENTS.md` were updated to match. `ModuleVersion` is unchanged: this is work in progress, and the release that carries it moves these rows into a version of its own.
+**Also** - `fs.psm1` and `git.psm1` each gained a command, the manifest's `FunctionsToExport` was extended, and the command index, `tests/fs.Tests.ps1`, `tests/git.Tests.ps1` and the command count in `AGENTS.md` were updated to match. `ModuleVersion` is unchanged: this is work in progress, and the release that carries it moves these rows into a version of its own.
 
 ## 0.3.0 — 2026-12-17
 

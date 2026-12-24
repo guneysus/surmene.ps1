@@ -42,6 +42,7 @@
         'Get-CloneCommand'
         'Invoke-Clone'
         'New-BranchName'
+        'Find-GitHistory'
         'gs'
         'gaa'
         'gd'

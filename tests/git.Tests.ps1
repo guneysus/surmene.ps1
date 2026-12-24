@@ -56,3 +56,32 @@ Describe 'Set-GitPersonalEmail' {
         }
     }
 }
+
+Describe 'Find-GitHistory' {
+    # These run against this repository's own history, so they need a working tree — the module's own requirement.
+    # The pattern is deliberately an older, already-committed name: this searches history, not the working tree,
+    # so a pattern introduced by the very commit being tested would not be found yet.
+    It 'finds a commit whose diff contains the pattern' {
+        $found = Find-GitHistory 'Get-GitDirectory'
+        $found | Should -Not -BeNullOrEmpty
+        $found[0].Sha | Should -Match '^[0-9a-f]{40}$'
+        $found[0].Subject | Should -Not -BeNullOrEmpty
+        ($found[0].Date -is [datetimeoffset]) | Should -BeTrue
+    }
+
+    It 'limits the search to a pathspec' {
+        (Find-GitHistory 'Get-GitDirectory' -Path 'surmene/*.psm1') | Should -Not -BeNullOrEmpty
+    }
+
+    It 'returns nothing when the pathspec excludes the only match' {
+        (Find-GitHistory 'Get-GitDirectory' -Path 'no-such-directory/*.cs') | Should -BeNullOrEmpty
+    }
+
+    It 'returns nothing for a pattern that never appears' {
+        (Find-GitHistory 'zzz-no-such-pattern-zzz') | Should -BeNullOrEmpty
+    }
+
+    It 'honours -MaxCount' {
+        (Find-GitHistory '.' -MaxCount 1 | Measure-Object).Count | Should -Be 1
+    }
+}
