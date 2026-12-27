@@ -52,6 +52,10 @@ if (-not $CacheDir) { $CacheDir = Join-Path ([IO.Path]::GetTempPath()) 'surmene-
 
 $Emoji = @{ added = '✨'; updated = '🔄'; renamed = '🔁'; unchanged = '➖'; removed = '❌' }
 
+# Where commands removed by a release collect when the group they left no longer exists - the case
+# when the previous release grouped by files and this one groups by theme.
+$RemovedGroup = '(removed)'
+
 # The 0.0.x line predates the theme layout, so its pages group by the file the old module kept each
 # command in. Both the order and the labels are editorial and frozen: those releases are superseded and
 # their packages will not change again.
@@ -101,6 +105,50 @@ function Get-Synopsis {
         if ($c) { return $c }
     }
     return ''
+}
+
+function Get-CommandSortKey {
+    <#
+        Sort by the noun, so commands sharing one sit together: Get-Foo and Set-Foo are neighbours
+        rather than a page apart. PowerShell names are Verb-Noun, so the noun is what follows the
+        first hyphen; a bare alias like `gs` has no verb and sorts on its whole name.
+    #>
+    param([string] $Name)
+    $i = $Name.IndexOf('-')
+    if ($i -ge 0 -and $i -lt ($Name.Length - 1)) { $Name.Substring($i + 1).ToLowerInvariant() }
+    else { $Name.ToLowerInvariant() }
+}
+
+function Get-ChangeClass {
+    # added first, then removed, then everything carried over - the order the pages read in
+    param([string] $Kind)
+    switch ($Kind) { 'added' { 0 } 'removed' { 1 } default { 2 } }
+}
+
+function Sort-CommandRows {
+    <#
+        Order rows: added, then removed, then kept; within a class by the noun, so commands sharing one
+        sit together.
+
+        Ordinal, and compared part by part rather than as one joined string. Culture-aware comparison
+        ignores punctuation, so a key like "2|..|.." collated the four dot aliases backwards and then
+        tie-broke unpredictably - and because it is culture-aware, the generated pages would not even
+        be identical on a machine set to another locale. Sorting the parts explicitly removes both.
+    #>
+    param([object[]] $Rows)
+    $list = [System.Collections.Generic.List[object]]::new()
+    $list.AddRange(@($Rows))
+    $comparison = [System.Comparison[object]] {
+        param($x, $y)
+        $byClass = (Get-ChangeClass $x.Kind) - (Get-ChangeClass $y.Kind)
+        if ($byClass -ne 0) { return $byClass }
+        $byNoun = [string]::Compare((Get-CommandSortKey $x.Name), (Get-CommandSortKey $y.Name),
+                                    [System.StringComparison]::OrdinalIgnoreCase)
+        if ($byNoun -ne 0) { return $byNoun }
+        [string]::Compare($x.Name, $y.Name, [System.StringComparison]::OrdinalIgnoreCase)
+    }
+    $list.Sort($comparison)
+    return $list.ToArray()
 }
 
 function Get-ReleaseSurface {
@@ -396,21 +444,50 @@ function New-ReleasePage {
     $cmp     = if ($Previous) { Compare-Surface -Old $Previous -New $Surface -Changelog $Changelog -Legacy:$legacy }
                else { [pscustomobject]@{ Status = [ordered]@{} } }
     $status  = $cmp.Status
+    $rows    = [System.Collections.Generic.List[object]]::new()
+
+    # One row per command to show. The release's own commands first; then whatever it removed,
+    # taken from the previous release, because a dropped command is not in this surface at all.
+    $fns | ForEach-Object {
+        [pscustomobject]@{
+            Name     = $_.Name
+            Aliases  = @($_.Aliases)
+            Synopsis = $_.Synopsis
+            Group    = if ($legacy) { $_.File } else { [IO.Path]::GetFileNameWithoutExtension($_.File) }
+            Kind     = $status[$_.Name].Kind
+        }
+    } | ForEach-Object { $rows.Add($_) }
+    $ownGroups = [ordered]@{}
+    foreach ($r in $rows) { if (-not $ownGroups.Contains($r.Group)) { $ownGroups[$r.Group] = 0 }; $ownGroups[$r.Group]++ }
+
+    if ($Previous) {
+        foreach ($n in ($status.Keys | Where-Object { $status[$_].Kind -eq 'removed' })) {
+            $pf = $Previous.Functions | Where-Object { $_.Name -eq $n } | Select-Object -First 1
+            if (-not $pf) { continue }
+            # Attribute it to the group it left, when this release still has that group. A released
+            # page's own grouping is the module's; where the previous layout was a different one
+            # entirely - 0.2.0 against the 0.0.x line - they collect under one heading instead of
+            # dragging four dead file names onto a page about themes.
+            $g = if ($legacy) { $pf.File } else { [IO.Path]::GetFileNameWithoutExtension($pf.File) }
+            if (-not $ownGroups.Contains($g)) { $g = $RemovedGroup }
+            $rows.Add([pscustomobject]@{
+                Name = $pf.Name; Aliases = @($pf.Aliases); Synopsis = $pf.Synopsis; Group = $g; Kind = 'removed'
+            })
+        }
+    }
 
     $groups = [ordered]@{}
-    foreach ($f in $fns) {
-        $g = if ($legacy) { $f.File } else { [IO.Path]::GetFileNameWithoutExtension($f.File) }
-        if (-not $groups.Contains($g)) { $groups[$g] = @() }
-        $groups[$g] += $f
-    }
+    foreach ($r in $rows) { if (-not $groups.Contains($r.Group)) { $groups[$r.Group] = @() }; $groups[$r.Group] += $r }
     $order = if ($legacy) {
-        @($LegacyOrder | Where-Object { $groups.Contains($_) }) +
-        @($groups.Keys | Where-Object { $_ -notin $LegacyOrder })
+        @($LegacyOrder | Where-Object { $ownGroups.Contains($_) }) +
+        @($ownGroups.Keys | Where-Object { $_ -notin $LegacyOrder })
     } else {
         # the manifest's theme order, not the order the files happened to be read in
-        @($ThemeMap.Keys | Where-Object { $groups.Contains($_) }) +
-        @($groups.Keys | Where-Object { -not $ThemeMap.Contains($_) })
+        @($ThemeMap.Keys | Where-Object { $ownGroups.Contains($_) }) +
+        @($ownGroups.Keys | Where-Object { -not $ThemeMap.Contains($_) })
     }
+    $order = @($order | Where-Object { $groups.Contains($_) }) +
+             @($groups.Keys | Where-Object { $_ -notin $order })
 
     $ndef = $fns.Count
     $nuniq = @($fns | Select-Object -ExpandProperty Name -Unique).Count
@@ -494,26 +571,38 @@ function New-ReleasePage {
     $L.Add('| 🔄 | updated in this release |')
     $L.Add('| 🔁 | renamed in this release |')
     $L.Add('| ➖ | carried over unchanged, as published here |')
-    $L.Add('| ❌ | removed in this release (listed in the change table, since it is no longer in the surface) |')
+    $L.Add('| ❌ | removed in this release — it is no longer in the surface, so it is listed with the reason in the change table |')
     $L.Add('')
 
     $L.Add('## Commands, by group'); $L.Add('')
+    $L.Add('Within a group: what the release added, then what it removed, then what it kept. Sorted by the noun, so ' +
+           'commands sharing one sit together — `Get-Foo` beside `Set-Foo`.')
+    $L.Add('')
     foreach ($g in $order) {
-        $label = if ($legacy) { $LegacyLabel[$g] } else { $ThemeMap[$g] }
-        if (-not $label) { $label = $g }
-        $L.Add("### $label — ``$g``"); $L.Add('')
+        if ($g -eq $RemovedGroup) {
+            $L.Add('### Removed in this release'); $L.Add('')
+            $L.Add('No longer in the surface, so they are grouped here rather than under a theme; the reason each was ' +
+                   'left behind is in the change table below.')
+            $L.Add('')
+        } else {
+            $label = if ($legacy) { $LegacyLabel[$g] } else { $ThemeMap[$g] }
+            if (-not $label) { $label = $g }
+            $L.Add("### $label — ``$g``"); $L.Add('')
+        }
         $L.Add('| | Command | Alias | What it does |'); $L.Add('| :-- | :-- | :-- | :-- |')
-        foreach ($f in ($groups[$g] | Sort-Object { $_.Name.ToLower() })) {
-            $kind = if ($status.Contains($f.Name)) { $status[$f.Name].Kind } else { 'unchanged' }
-            $al = if ($f.Aliases.Count) { (@($f.Aliases | ForEach-Object { "``$_``" })) -join ', ' } else { '' }
-            $syn = if ($f.Synopsis) { $f.Synopsis.Replace('|', '\|') } else { '_(no help published)_' }
-            $L.Add("| $($Emoji[$kind]) | ``$($f.Name)`` | $al | $syn |")
+        foreach ($r in (Sort-CommandRows -Rows $groups[$g])) {
+            $al = if ($r.Aliases.Count) { (@($r.Aliases | ForEach-Object { "``$_``" })) -join ', ' } else { '' }
+            $syn = if ($r.Synopsis) { $r.Synopsis.Replace('|', '\|') } else { '_(no help published)_' }
+            $L.Add("| $($Emoji[$r.Kind]) | ``$($r.Name)`` | $al | $syn |")
         }
         $L.Add('')
     }
 
     $L.Add("## What changed in $v"); $L.Add('')
-    $changed = @($status.Keys | Where-Object { $status[$_].Kind -in @('added', 'updated', 'renamed', 'removed') } | Sort-Object)
+    $changeRows = @($status.Keys |
+        Where-Object { $status[$_].Kind -in @('added', 'updated', 'renamed', 'removed') } |
+        ForEach-Object { [pscustomobject]@{ Name = $_; Kind = $status[$_].Kind } })
+    $changed = @(Sort-CommandRows -Rows $changeRows | ForEach-Object { $_.Name })
     if (-not $changed) {
         $L.Add('No command was added, removed, updated or renamed in this release.'); $L.Add('')
     } else {
@@ -568,12 +657,18 @@ function New-NextPage {
     $fns  = @($Surface.Functions)
     $cmp  = Compare-Surface -Old $Latest -New $Surface -Changelog $Unreleased
     $status = $cmp.Status
+    # the same row shape a released page uses: added, then removed, then kept, by noun within each
+    $rows = @($fns | ForEach-Object {
+        [pscustomobject]@{
+            Name     = $_.Name
+            Aliases  = @($_.Aliases)
+            Synopsis = $_.Synopsis
+            Group    = [IO.Path]::GetFileNameWithoutExtension($_.File)
+            Kind     = $status[$_.Name].Kind
+        }
+    })
     $groups = [ordered]@{}
-    foreach ($f in $fns) {
-        $g = [IO.Path]::GetFileNameWithoutExtension($f.File)
-        if (-not $groups.Contains($g)) { $groups[$g] = @() }
-        $groups[$g] += $f
-    }
+    foreach ($r in $rows) { if (-not $groups.Contains($r.Group)) { $groups[$r.Group] = @() }; $groups[$r.Group] += $r }
     $nuniq = @($fns | Select-Object -ExpandProperty Name -Unique).Count
     $nali  = @($fns | ForEach-Object { $_.Aliases } | Select-Object -Unique).Count
     $nadded = @($status.Keys | Where-Object { $status[$_].Kind -eq 'added' }).Count
@@ -604,15 +699,17 @@ function New-NextPage {
     $order = @($ThemeMap.Keys | Where-Object { $groups.Contains($_) }) +
              @($groups.Keys | Where-Object { -not $ThemeMap.Contains($_) })
     $L.Add('## Commands, by group'); $L.Add('')
+    $L.Add('Within a group: what is new since the last release, then what is kept. Sorted by the noun, so commands ' +
+           'sharing one sit together — `Get-Foo` beside `Set-Foo`.')
+    $L.Add('')
     foreach ($g in $order) {
         $label = if ($ThemeMap[$g]) { $ThemeMap[$g] } else { $g }
         $L.Add("### $label — ``$g``"); $L.Add('')
         $L.Add('| | Command | Alias | What it does |'); $L.Add('| :-- | :-- | :-- | :-- |')
-        foreach ($f in ($groups[$g] | Sort-Object { $_.Name.ToLower() })) {
-            $kind = if ($status.Contains($f.Name)) { $status[$f.Name].Kind } else { 'unchanged' }
-            $al = if ($f.Aliases.Count) { (@($f.Aliases | ForEach-Object { "``$_``" })) -join ', ' } else { '' }
-            $syn = if ($f.Synopsis) { $f.Synopsis.Replace('|', '\|') } else { '_(no help published)_' }
-            $L.Add("| $($Emoji[$kind]) | ``$($f.Name)`` | $al | $syn |")
+        foreach ($r in (Sort-CommandRows -Rows $groups[$g])) {
+            $al = if ($r.Aliases.Count) { (@($r.Aliases | ForEach-Object { "``$_``" })) -join ', ' } else { '' }
+            $syn = if ($r.Synopsis) { $r.Synopsis.Replace('|', '\|') } else { '_(no help published)_' }
+            $L.Add("| $($Emoji[$r.Kind]) | ``$($r.Name)`` | $al | $syn |")
         }
         $L.Add('')
     }
@@ -620,9 +717,12 @@ function New-NextPage {
     $L.Add("## What has changed since v$last"); $L.Add('')
     if ($Unreleased -and $Unreleased.Rows.Count) {
         $L.Add('| Change | Command | Why |'); $L.Add('| :-- | :-- | :-- |')
-        foreach ($r in $Unreleased.Rows) {
-            $k = $r.Change.ToLower()
-            $L.Add("| $($Emoji[$k]) $($r.Change) | ``$($r.Function.Trim('`'))`` | $($r.Note) |")
+        $urows = Sort-CommandRows -Rows @($Unreleased.Rows | ForEach-Object {
+            [pscustomobject]@{ Name = $_.Function.Trim('`'); Kind = $_.Change.ToLower(); Row = $_ }
+        })
+        foreach ($r in $urows) {
+            $k = $r.Kind
+            $L.Add("| $($Emoji[$k]) $($r.Row.Change) | ``$($r.Name)`` | $($r.Row.Note) |")
         }
         $L.Add('')
     } else {

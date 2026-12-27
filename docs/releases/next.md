@@ -16,46 +16,48 @@ Change markers below are **relative to v0.3.0**:
 
 ## Commands, by group
 
+Within a group: what is new since the last release, then what is kept. Sorted by the noun, so commands sharing one sit together — `Get-Foo` beside `Set-Foo`.
+
 ### Git — `git`
 
 | | Command | Alias | What it does |
 | :-- | :-- | :-- | :-- |
-| ➖ | `Edit-GitGlobalConfig` | `git-edit-global-conf` | Open the global git config in $EDITOR. |
-| ➖ | `Edit-GitLocalConfig` | `git-edit-local-conf` | Open the local git config in $EDITOR. |
 | ✨ | `Find-GitHistory` |  | Find the commits whose diff contains a pattern, optionally within matching paths. |
+| ➖ | `New-BranchName` | `branch-name` | Slugify free text into a git branch name, keeping an issue key at the front. |
+| ➖ | `Invoke-Clone` | `clone` | Clone a repository into the repos root and switch to it. |
+| ➖ | `Get-CloneCommand` | `clone-command` | Copy a ready-to-run git clone line for the current repository to the clipboard. |
 | ➖ | `gaa` |  | git add . — stage everything in the current directory. |
 | ➖ | `gco` |  | git checkout. |
 | ➖ | `gd` |  | git diff. |
 | ➖ | `gds` |  | git diff --staged. |
-| ➖ | `Get-CloneCommand` | `clone-command` | Copy a ready-to-run git clone line for the current repository to the clipboard. |
-| ➖ | `Get-GitDirectory` |  | Path to the current repository's .git directory. |
-| ➖ | `Get-GitGlobalConfig` | `git-global-conf` | Print the global git config. |
-| ➖ | `Get-GitLocalConfig` | `git-local-conf` | Print the repository's local git config. |
 | ➖ | `gf` |  | git fetch --all. |
+| ➖ | `Reset-GitAuthors` | `git-reset-authors` | Rewrite history from the root and re-stamp every commit with the current identity. |
+| ➖ | `Get-GitDirectory` |  | Path to the current repository's .git directory. |
+| ➖ | `Edit-GitGlobalConfig` | `git-edit-global-conf` | Open the global git config in $EDITOR. |
+| ➖ | `Get-GitGlobalConfig` | `git-global-conf` | Print the global git config. |
+| ➖ | `Edit-GitLocalConfig` | `git-edit-local-conf` | Open the local git config in $EDITOR. |
+| ➖ | `Get-GitLocalConfig` | `git-local-conf` | Print the repository's local git config. |
+| ➖ | `Set-GitPersonalEmail` | `git-set-personal` | Set the local repository's user.email to your personal (noreply) address. |
 | ➖ | `gpull` |  | git pull. |
 | ➖ | `gs` |  | git status. |
-| ➖ | `Invoke-Clone` | `clone` | Clone a repository into the repos root and switch to it. |
-| ➖ | `New-BranchName` | `branch-name` | Slugify free text into a git branch name, keeping an issue key at the front. |
-| ➖ | `Reset-GitAuthors` | `git-reset-authors` | Rewrite history from the root and re-stamp every commit with the current identity. |
-| ➖ | `Set-GitPersonalEmail` | `git-set-personal` | Set the local repository's user.email to your personal (noreply) address. |
 
 ### Filesystem and navigation — `fs`
 
 | | Command | Alias | What it does |
 | :-- | :-- | :-- | :-- |
+| ✨ | `Get-EmptyDirectory` | `led` | List the directories that hold nothing. |
 | ➖ | `..` |  | Push-Location up one directory. |
 | ➖ | `...` |  | Push-Location up two directories. |
 | ➖ | `....` |  | Push-Location up three directories. |
 | ➖ | `.....` |  | Push-Location up four directories. |
-| ✨ | `Get-EmptyDirectory` | `led` | List the directories that hold nothing. |
-| ➖ | `Get-MagicBytes` |  | Show the first two bytes of a file — its magic number — as hex. |
 | ➖ | `Invoke-CopyFullPath` | `cfp` | Resolve a path and copy the absolute path to the clipboard. |
 | ➖ | `Invoke-Exit` | `q` | Exit the current session. |
 | ➖ | `Invoke-ListDirectoryList` | `lsd` | List directories only. |
+| ➖ | `Get-MagicBytes` |  | Show the first two bytes of a file — its magic number — as hex. |
 | ➖ | `Invoke-Nav` | `nav` | Pick a directory with fzf and switch to it. |
 | ➖ | `Invoke-NavigateProjects` | `repos` | Interactive fzf picker over the repos root, then switch to the chosen project. |
-| ➖ | `Invoke-Touch` | `touch` | Create a file, or bump its timestamp if it already exists. |
 | ➖ | `Set-Title` | `title` | Set the terminal title to the repository or folder name, or to a string you pass. |
+| ➖ | `Invoke-Touch` | `touch` | Create a file, or bump its timestamp if it already exists. |
 
 ### Linux and system — `linux`
 
@@ -63,39 +65,39 @@ Change markers below are **relative to v0.3.0**:
 | :-- | :-- | :-- | :-- |
 | ➖ | `Get-BootTime` |  | Show when this machine last booted. |
 | ➖ | `Get-ComputerModel` |  | Show this machine's hardware model. |
+| ➖ | `Update-OpenWebUi` |  | Pull the latest Open WebUI image and recreate its container. |
+| ➖ | `Show-Path` |  | Print the PATH entries as a numbered table. |
 | ➖ | `Get-PSVersionInfo` | `psversion` | Show $PSVersionTable. |
 | ➖ | `Get-RecentErrors` | `errors-per-day` | Count system errors per day for the last N days. |
 | ➖ | `Get-SerialNumber` |  | Show the system serial number. |
-| ➖ | `Show-Path` |  | Print the PATH entries as a numbered table. |
-| ➖ | `Update-OpenWebUi` |  | Pull the latest Open WebUI image and recreate its container. |
 
 ### Environment and configuration — `env`
 
 | | Command | Alias | What it does |
 | :-- | :-- | :-- | :-- |
 | ➖ | `Import-Env` | `dotenv` | Import a .env file as environment variables, or as script variables. |
-| ➖ | `Invoke-Export` | `export` | List every environment variable. |
 | ➖ | `Read-Env` |  | Load ./.env into environment variables and show what was set. |
-| ➖ | `Resolve-EnvFilePath` |  | Resolve which .env file applies to the current folder or repository root. |
 | ➖ | `Switch-EnvFile` |  | Point the module at a different .env file and import it. |
+| ➖ | `Resolve-EnvFilePath` |  | Resolve which .env file applies to the current folder or repository root. |
+| ➖ | `Invoke-Export` | `export` | List every environment variable. |
 
 ### Text and pipeline — `text`
 
 | | Command | Alias | What it does |
 | :-- | :-- | :-- | :-- |
+| ➖ | `Out-Clipboard` |  | Send the pipeline output to the clipboard as text. |
+| ➖ | `Select-Email` | `emails` | Extract email addresses from piped text. |
 | ➖ | `Format-Lower` | `lower` | Lowercase the pipeline input. |
 | ➖ | `Format-Upper` | `upper` | Uppercase the pipeline input. |
 | ➖ | `Invoke-XArgs` | `xargs` | Run a command once per piped item, substituting each item into {}. |
-| ➖ | `Out-Clipboard` |  | Send the pipeline output to the clipboard as text. |
-| ➖ | `Select-Email` | `emails` | Extract email addresses from piped text. |
 
 ### Network, web and AI — `net`
 
 | | Command | Alias | What it does |
 | :-- | :-- | :-- | :-- |
+| ➖ | `Invoke-JinaCurl` | `jcurl` | Fetch a page as clean, readable text through the Jina reader. |
 | ➖ | `Get-PublicIP` | `public-ip` | Print the current public IP address. |
 | ➖ | `Get-QrLink` |  | Return a QR-code image URL for the text you pass. |
-| ➖ | `Invoke-JinaCurl` | `jcurl` | Fetch a page as clean, readable text through the Jina reader. |
 | ➖ | `Invoke-SummarizeWithOllama` | `summarize` | Summarize a URL with a local Ollama model. |
 | ➖ | `Send-WakeOnLan` | `wol` | Wake a machine by MAC address. |
 
@@ -103,39 +105,39 @@ Change markers below are **relative to v0.3.0**:
 
 | | Command | Alias | What it does |
 | :-- | :-- | :-- | :-- |
-| ➖ | `Copy-SshId` |  | Install a local public key on a remote host, the way ssh-copy-id does. |
 | ➖ | `Get-SshConfigHosts` |  | List the hosts configured in an OpenSSH client config. |
-| ➖ | `New-SshKeyPair` |  | Create a throwaway SSH key pair, with a name that cannot collide and permissions that are already correct. |
+| ➖ | `Copy-SshId` |  | Install a local public key on a remote host, the way ssh-copy-id does. |
 | ➖ | `Set-SshKeyAcl` |  | Restrict a file or folder to its owner, so OpenSSH will accept it. |
+| ➖ | `New-SshKeyPair` |  | Create a throwaway SSH key pair, with a name that cannot collide and permissions that are already correct. |
 
 ### .NET and dev tooling — `dotnet`
 
 | | Command | Alias | What it does |
 | :-- | :-- | :-- | :-- |
-| ➖ | `Find-DbContexts` |  | List the EF Core DbContexts in the current project (dotnet ef dbcontext list). |
 | ➖ | `Get-CommandModule` |  | Show which module provides a command. |
+| ➖ | `Find-DbContexts` |  | List the EF Core DbContexts in the current project (dotnet ef dbcontext list). |
 | ➖ | `Get-Definition` | `def` | Print the definition of a command. |
+| ➖ | `New-Func` |  | Generate a skeleton function from a verb, a noun and an argument list. |
 | ➖ | `Get-Functions` |  | List all available functions, newest sources first. |
 | ➖ | `Get-LoadedAssemblies` |  | List the loaded .NET assemblies. |
+| ➖ | `Show-LoadedAssemblies` |  | Show the loaded .NET assemblies in a grid, or as a table where there is no grid. |
 | ➖ | `Get-MicrosoftAliases` |  | List the aliases that shipped with PowerShell itself. |
 | ➖ | `Get-Migrations` |  | List the EF Core migrations in the current project (dotnet ef migrations list). |
 | ➖ | `Get-PredefinedAliases` |  | List the aliases that are defined outside any module. |
-| ➖ | `Get-Solutions` |  | List all .sln files recursively. |
-| ➖ | `New-Func` |  | Generate a skeleton function from a verb, a noun and an argument list. |
-| ➖ | `New-PSModule` |  | Scaffold a new PowerShell module: folder, manifest and root module. |
-| ➖ | `Open-Solutions` |  | Open every .sln found under the current directory. |
-| ➖ | `Show-LoadedAssemblies` |  | Show the loaded .NET assemblies in a grid, or as a table where there is no grid. |
 | ➖ | `Start-Project` |  | Run each *Host.csproj found under the current directory. |
+| ➖ | `New-PSModule` |  | Scaffold a new PowerShell module: folder, manifest and root module. |
+| ➖ | `Get-Solutions` |  | List all .sln files recursively. |
+| ➖ | `Open-Solutions` |  | Open every .sln found under the current directory. |
 
 ### Prompt, shell and appearance — `prompt`
 
 | | Command | Alias | What it does |
 | :-- | :-- | :-- | :-- |
-| ➖ | `Edit-Profile` | `edit-profile` | Open your PowerShell profile in $EDITOR. |
-| ➖ | `Set-MinimalPrompt` | `minimal-prompt` | Reset the prompt to an empty one. |
-| ➖ | `Show-Greeting` | `Greet` | Print the current date and time as a greeting. |
-| ➖ | `Switch-Prompt` |  | Swap the prompt to one of the predefined styles. |
 | ➖ | `Write-CurrentDir` |  | Print the current directory with the home folder collapsed to ~ and middle segments abbreviated. |
+| ➖ | `Show-Greeting` | `Greet` | Print the current date and time as a greeting. |
+| ➖ | `Set-MinimalPrompt` | `minimal-prompt` | Reset the prompt to an empty one. |
+| ➖ | `Edit-Profile` | `edit-profile` | Open your PowerShell profile in $EDITOR. |
+| ➖ | `Switch-Prompt` |  | Swap the prompt to one of the predefined styles. |
 
 ### Crypto — `crypto`
 
@@ -148,15 +150,15 @@ Change markers below are **relative to v0.3.0**:
 
 | | Command | Alias | What it does |
 | :-- | :-- | :-- | :-- |
-| ➖ | `Get-Wrappers` | `wrappers` | List every wrapper currently defined. |
 | ➖ | `Set-Wrapper` | `xalias` | Create a wrapper function around an executable, with optional default arguments. |
+| ➖ | `Get-Wrappers` | `wrappers` | List every wrapper currently defined. |
 
 ## What has changed since v0.3.0
 
 | Change | Command | Why |
 | :-- | :-- | :-- |
-| ✨ Added | `Find-GitHistory` | Search history, not the working tree, for a text pattern across commits, optionally limited to a pathspec such as `*.cs`. Emits one object per matching commit with its sha, date, author and subject, so the result can be filtered and sorted rather than read off a screen. |
 | ✨ Added | `Get-EmptyDirectory` | List the directories that hold nothing, as objects that can be piped, filtered and sorted. Hidden entries count as content, so a directory holding only a `.gitignore` is not reported as empty; `-EmptyOfFiles` matches the wider thing, a tree with no files anywhere inside it. |
+| ✨ Added | `Find-GitHistory` | Search history, not the working tree, for a text pattern across commits, optionally limited to a pathspec such as `*.cs`. Emits one object per matching commit with its sha, date, author and subject, so the result can be filtered and sorted rather than read off a screen. |
 
 **Also** - `fs.psm1` and `git.psm1` each gained a command, the manifest's `FunctionsToExport` was extended, and the command index, `tests/fs.Tests.ps1`, `tests/git.Tests.ps1` and the command count in `AGENTS.md` were updated to match. `ModuleVersion` is unchanged: this is work in progress, and the release that carries it moves these rows into a version of its own. `docs/releases/` also gained a page per released version, generated from the published package, and `docs/releases/next.md` for this release, generated from the working tree.
 

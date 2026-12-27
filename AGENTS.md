@@ -120,6 +120,16 @@ holds, in this order:
 2. **A change table** — `Added` / `Removed` / `Updated` / `Renamed`, the same four words the changelog guard enforces,
    with the reason in the note column. For an update the note says why it changed, not what the diff was.
 
+**The rows read in a fixed order: added, then removed, then kept** — in the group tables and the change table alike —
+and **within each class by the noun**, so `Get-Foo` and `Set-Foo` are neighbours rather than a page apart. A command a
+release dropped is not in its surface at all, so it is read from the previous release and shown in the group it left;
+where that group no longer exists, because the previous layout was a different one, they collect under a single
+**Removed in this release** heading rather than dragging dead file names onto a page about themes.
+
+Sort ordinal, part by part. A composite key compared culture-aware collates punctuation as if it were not there — the
+`..` `...` aliases came out backwards — and, worse, would order differently on a machine set to another locale, so the
+generated pages would not be reproducible.
+
 Mark how each command moved in that release with an emoji, in both tables, and repeat the legend on every page so a
 page stands alone:
 

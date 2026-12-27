@@ -90,6 +90,12 @@ shifts its boundary whenever a function is inserted after it and reports untouch
 it was rewritten onto a new layout with the behaviour intact — which is what `0.2.0` was. Commands whose source differs
 without a changelog row are counted in a note on the page, so a change nobody wrote down stays visible.
 
+Rows read **added, then removed, then kept**, and within each class **by the noun**, so `Get-Foo` and `Set-Foo` sit
+together. A command a release dropped is not in its surface at all, so it is read from the previous release and shown
+in the group it left — or under one *Removed in this release* heading when that grouping no longer exists, which is the
+`0.2.0` case. Sorting is ordinal rather than culture-aware: culture comparison ignores punctuation and would order the
+same input differently on a machine set to another locale, so the pages would not be reproducible.
+
 ## Candidate commands
 
 A command starts outside the module, as a file you dot-source in a session. Keep such files in a folder named
