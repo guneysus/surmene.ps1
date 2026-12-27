@@ -1,6 +1,6 @@
 # Release notes
 
-One page per published release of the `surmene` module, newest first. Each page is generated from that release's own package on the [MyGet feed](https://www.myget.org/F/guneysu) — the commands it carried, grouped the way the module grouped them, with the alias of each and a marker for how it moved in that release.
+One page per release of the `surmene` module, newest first. Each page is generated — every one from that release's own package on the [MyGet feed](https://www.myget.org/F/guneysu), except [`next.md`](next.md), which is read from the working tree because it has not been published — and lists the commands it carried, grouped the way the module grouped them, with the alias of each and a marker for how it moved in that release.
 
 | | Meaning |
 | :-- | :-- |
@@ -12,7 +12,8 @@ One page per published release of the `surmene` module, newest first. Each page 
 
 | Release | Date | Commands | Grouping |
 | :-- | :-- | ---: | :-- |
-| [v0.3.0](v0.3.0.md) **(current)** | 2026-12-17 | 78 | theme |
+| [next](next.md) — unreleased | — | 80 | theme |
+| [v0.3.0](v0.3.0.md) **(latest release)** | 2026-12-17 | 78 | theme |
 | [v0.2.0](v0.2.0.md) | 2026-12-17 | 74 | theme |
 | [v0.0.6](v0.0.6.md) | 2025-08-17 | 77 | the module's own files |
 | [v0.0.5](v0.0.5.md) | 2025-04-20 | 76 | the module's own files |
