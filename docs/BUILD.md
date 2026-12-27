@@ -62,6 +62,34 @@ container lifetimes the way CI does.
 GitHub Pages publishes this folder as a site — *Settings → Pages → Deploy from a branch → `main` /docs*. The home page
 is the `README.md` in here, served as the index by `jekyll-readme-index`, so there is no separate index to keep in step.
 
+## Release notes
+
+`docs/releases/` holds one page per release, and none of it is written by hand. Generate the pages after a manifest
+version bump, or whenever the module changes, and commit the result:
+
+```powershell
+./tools/New-ReleaseNotes.ps1              # regenerate every page
+./tools/New-ReleaseNotes.ps1 -Target Next # just next.md, from the working tree
+./tools/New-ReleaseNotes.ps1 -Check       # write nothing; fail if a page is stale
+```
+
+A published version's page is read from **that version's own package on the feed**, not from this checkout: the module
+`0.0.4` shipped no longer exists here, so the repository cannot answer for it. The commands, their aliases and their help
+come out of the package, and how each command moved is a diff against the release before it. The prose is not generated
+either — each release's lead line, `Also` and `Notes` are read from `CHANGELOG.md`, so a page and the changelog cannot
+disagree, and a reason somebody recorded is used rather than one the tool invents.
+
+`next.md` is the exception: the next release has no number and no package, so that page is built from the working tree
+and diffed against the newest release, with its rows from the changelog's `## Unreleased` section. Cutting a release
+therefore regenerates two pages — the new `vX.Y.Z.md` and `next.md` back to empty.
+
+Two things the tool checks rather than assumes, both learned from getting them wrong: a command's size and text are
+compared using the **PowerShell AST extent**, because scanning from a function's first line to the next `function` line
+shifts its boundary whenever a function is inserted after it and reports untouched code as changed; and where a
+**changelog table exists it decides** the markers, because the raw text diff would mark a whole release as updated when
+it was rewritten onto a new layout with the behaviour intact — which is what `0.2.0` was. Commands whose source differs
+without a changelog row are counted in a note on the page, so a change nobody wrote down stays visible.
+
 ## Candidate commands
 
 A command starts outside the module, as a file you dot-source in a session. Keep such files in a folder named

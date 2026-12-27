@@ -29,6 +29,7 @@ surmene.ps1/
 │   ├── surmene.psm1           # root module — load-time initialisation only
 │   └── *.psm1                 # one file per theme, eleven of them
 ├── tests/                     # Pester tests, one file per theme, plus the guards
+├── tools/                     # repository maintenance: generates the release notes
 ├── docs/                      # the documentation, published by GitHub Pages
 └── .github/workflows/         # ci, release, pages
 ```
@@ -143,8 +144,17 @@ Two things to get right rather than assume:
 - **The count the manifest reports can differ from the number of functions defined,** and both are worth stating when
   they disagree. A `0.0.x` page that silently reconciled them would be inventing a fact.
 
-Generate a page from the package; do not hand-write it. Add it to the `docs/releases/README.md` index in the same
-change.
+**Generate them; do not hand-write them.** `tools/New-ReleaseNotes.ps1` builds every page, and `-Check` fails without
+writing anything if one is stale:
+
+```powershell
+./tools/New-ReleaseNotes.ps1            # every page
+./tools/New-ReleaseNotes.ps1 -Target Next   # next.md only, from the working tree
+./tools/New-ReleaseNotes.ps1 -Check     # write nothing; fail if a page is stale
+```
+
+Add a new page to the `docs/releases/README.md` index in the same change — the tool writes that index too, so adding a
+release to the feed is all it takes for the row to appear.
 
 **`next.md` is the exception, and the only one.** A release that has not happened has no number and no package, so
 that one page is generated from the working tree, diffed against the newest released version, with its reasons taken
