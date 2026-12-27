@@ -104,6 +104,8 @@ The documentation moves in lockstep with the code, because two of its claims are
   anything that is not a command on an `Also` line below the table.
 - `docs/releases/vX.Y.Z.md` — one page per published release, generated from that release's own package on the feed
   rather than from the working tree, so it describes what was actually shipped.
+- `docs/releases/next.md` — the next release before it has a number, tracking whatever is unreleased on the
+  integration branch. The one page read from the working tree instead of a package.
 - `docs/BUILD.md` — the development and release procedure in full.
 
 ### Release notes, one page per version
@@ -141,9 +143,14 @@ Two things to get right rather than assume:
 - **The count the manifest reports can differ from the number of functions defined,** and both are worth stating when
   they disagree. A `0.0.x` page that silently reconciled them would be inventing a fact.
 
-Generate a page from the package; do not hand-write it. When a release is cut, its page comes from the artifact that
-was published, which is also why a page for a version that was never released — `Unreleased` — does not exist. Add the
-new page to the `docs/releases/README.md` index in the same change.
+Generate a page from the package; do not hand-write it. Add it to the `docs/releases/README.md` index in the same
+change.
+
+**`next.md` is the exception, and the only one.** A release that has not happened has no number and no package, so
+that one page is generated from the working tree, diffed against the newest released version, with its reasons taken
+from the `## Unreleased` section of `CHANGELOG.md` — the same rows a release moves into a dated heading. Markers there
+are therefore relative to the newest *release*, not to a release of its own. So cutting a version regenerates two
+pages rather than one: the new `vX.Y.Z.md` from the published package, and `next.md` back to empty.
 
 The site is built by GitHub Pages from `docs/` only, and it serves `docs/README.md` as its index. Two consequences: a
 page's title comes from the first heading, so nothing goes above the `#` (a comment above it silently costs the page its
