@@ -102,7 +102,48 @@ The documentation moves in lockstep with the code, because two of its claims are
   links back to root-relative and compare).
 - `CHANGELOG.md` — a table per release of what happened to each command, with an alias in its command's own row and
   anything that is not a command on an `Also` line below the table.
+- `docs/releases/vX.Y.Z.md` — one page per published release, generated from that release's own package on the feed
+  rather than from the working tree, so it describes what was actually shipped.
 - `docs/BUILD.md` — the development and release procedure in full.
+
+### Release notes, one page per version
+
+`docs/releases/vX.Y.Z.md` exists for every release the feed carries, including the superseded `0.0.x` line. Each page
+holds, in this order:
+
+1. **The commands grouped by group**, as a table of **function · alias · what it does**. The group is the theme for
+   `0.2.0` and later, and for `0.0.x` the file the old module kept the command in (`prompts.psm1`, `other/git.psm1`,
+   …) — the module's own grouping, not one invented for the page.
+2. **A change table** — `Added` / `Removed` / `Updated` / `Renamed`, the same four words the changelog guard enforces,
+   with the reason in the note column. For an update the note says why it changed, not what the diff was.
+
+Mark how each command moved in that release with an emoji, in both tables, and repeat the legend on every page so a
+page stands alone:
+
+| Emoji | Meaning |
+| :-- | :-- |
+| ✨ | added in this release |
+| 🔄 | updated in this release |
+| 🔁 | renamed in this release |
+| ➖ | carried over unchanged |
+| ❌ | removed in this release |
+
+**The package on the feed is the source of truth, not this repository.** `0.2.0` and `0.3.0` are read from
+`surmene/<version>` on MyGet and the `0.0.x` line from the same package id, because the module those versions shipped
+no longer exists here — the working tree is `0.3.0` plus unreleased work and will not answer for `0.0.4`. Read the
+functions from the `.psm1` files in the package with the **AST**, and each function's help from the comment block
+immediately **above** it, which is where this module puts comment-based help in both generations.
+
+Two things to get right rather than assume:
+
+- **A legacy manifest exported `*`,** so its published surface is whatever its files defined — not a list the manifest
+  names. Say so on the page instead of pretending the older releases had an explicit export list.
+- **The count the manifest reports can differ from the number of functions defined,** and both are worth stating when
+  they disagree. A `0.0.x` page that silently reconciled them would be inventing a fact.
+
+Generate a page from the package; do not hand-write it. When a release is cut, its page comes from the artifact that
+was published, which is also why a page for a version that was never released — `Unreleased` — does not exist. Add the
+new page to the `docs/releases/README.md` index in the same change.
 
 The site is built by GitHub Pages from `docs/` only, and it serves `docs/README.md` as its index. Two consequences: a
 page's title comes from the first heading, so nothing goes above the `#` (a comment above it silently costs the page its

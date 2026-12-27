@@ -17,6 +17,7 @@ Named after the knives made in Sürmene (Trabzon), for the same reason: many bla
 | Page | What it is |
 | :-- | :-- |
 | [Command index](COMMANDS.md) | Every command with its alias and one-line description, grouped by theme, with the external tools each one needs |
+| [Release notes](releases/README.md) | One page per published release — the commands it carried, by group, with a marker for how each moved in that release |
 | [Build and development](BUILD.md) | Import, test, lint, validate the manifest, what CI runs, how a release is published |
 | [Migration](MIGRATION.md) | How the 0.0.6 module became this one: the per-function triage table, the defects fixed, the decisions taken |
 
