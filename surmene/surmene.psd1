@@ -27,6 +27,7 @@
         'prompt.psm1'
         'crypto.psm1'
         'wrappers.psm1'
+        'common.psm1'
     )
 
     # Explicit, never a wildcard: a wildcard exports whatever happens to be in scope, helpers included.
@@ -39,7 +40,6 @@
         'Edit-GitGlobalConfig'
         'Set-GitPersonalEmail'
         'Reset-GitAuthors'
-        'Get-CloneCommand'
         'Invoke-Clone'
         'New-BranchName'
         'Find-GitHistory'
@@ -71,7 +71,6 @@
         'Get-SerialNumber'
         'Get-RecentErrors'
         'Show-Path'
-        'Update-OpenWebUi'
         # env.psm1
         'Import-Env'
         'Read-Env'
@@ -87,7 +86,6 @@
         # net.psm1
         'Get-PublicIP'
         'Invoke-JinaCurl'
-        'Invoke-SummarizeWithOllama'
         'Get-QrLink'
         'Send-WakeOnLan'
         # ssh.psm1
@@ -105,7 +103,6 @@
         'Show-LoadedAssemblies'
         'New-Func'
         'New-PSModule'
-        'Get-Definition'
         'Get-CommandModule'
         'Get-Functions'
         'Get-PredefinedAliases'
@@ -122,6 +119,9 @@
         # wrappers.psm1
         'Set-Wrapper'
         'Get-Wrappers'
+
+        # common.psm1
+        'Get-Definition'
     )
 
     CmdletsToExport   = @()
@@ -134,7 +134,6 @@
         'git-edit-global-conf'
         'git-set-personal'
         'git-reset-authors'
-        'clone-command'
         'clone'
         'branch-name'
         'lsd'
@@ -155,7 +154,6 @@
         'emails'
         'public-ip'
         'jcurl'
-        'summarize'
         'wol'
         'def'
         'minimal-prompt'
@@ -163,6 +161,8 @@
         'edit-profile'
         'xalias'
         'wrappers'
+        'def'
+        'magix'
     )
 
     PrivateData = @{

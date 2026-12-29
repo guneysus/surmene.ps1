@@ -153,38 +153,3 @@ function Show-Path {
         [pscustomobject]@{ Index = ++$index; Path = $_ }
     }
 }
-
-<#
-.SYNOPSIS
-    Pull the latest Open WebUI image and recreate its container.
-.DESCRIPTION
-    Uses podman — the container runtime on this estate — and maps the service on port 3000 with a persistent volume,
-    so data survives the recreation.
-.PARAMETER Port
-    Host port to publish. Defaults to 3000.
-.EXAMPLE
-    Update-OpenWebUi
-#>
-function Update-OpenWebUi {
-    [CmdletBinding(SupportsShouldProcess)]
-    param(
-        [int] $Port = 3000
-    )
-
-    if (-not (Get-Command podman -ErrorAction SilentlyContinue)) {
-        Write-Error 'Update-OpenWebUi needs podman.'
-        return
-    }
-
-    if (-not $PSCmdlet.ShouldProcess('the open-webui container', 'Pull the latest image and recreate it')) { return }
-
-    podman pull ghcr.io/open-webui/open-webui:main
-    podman rm -f open-webui 2>$null | Out-Null
-    podman run -d -p "${Port}:8080" `
-        --add-host=host.docker.internal:host-gateway `
-        -v open-webui:/app/backend/data `
-        --name open-webui --restart always `
-        ghcr.io/open-webui/open-webui:main | Out-Null
-
-    Write-Verbose 'open-webui recreated.'
-}

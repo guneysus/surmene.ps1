@@ -133,25 +133,6 @@ function Reset-GitAuthors {
 
 <#
 .SYNOPSIS
-    Copy a ready-to-run git clone line for the current repository to the clipboard.
-.EXAMPLE
-    clone-command
-#>
-function Get-CloneCommand {
-    [CmdletBinding()]
-    [Alias('clone-command')]
-    param()
-
-    $remote = git remote get-url origin 2>$null
-    if (-not $remote) { Write-Error 'No origin remote in the current repository.'; return }
-
-    $cloneCommand = "clone $remote"
-    $cloneCommand | Set-Clipboard
-    Write-Host "'$cloneCommand' copied to clipboard."
-}
-
-<#
-.SYNOPSIS
     Clone a repository into the repos root and switch to it.
 .DESCRIPTION
     Derives a nested destination path from the URL itself — host and owner become directories — under $env:REPOS

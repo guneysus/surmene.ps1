@@ -170,6 +170,7 @@ function Invoke-Touch {
 #>
 function Get-MagicBytes {
     [CmdletBinding()]
+    [Alias('magix')]
     param(
         [Parameter(Mandatory, Position = 0)]
         [string] $File
