@@ -4,7 +4,7 @@
 
 This page is **the next release, before it has a number**. It is generated from the working tree rather than a published package — the one page here that is — and diffed against v0.3.0, so it answers what is in the module now that is not in the newest release. When a version is cut, the rows move out of `## Unreleased` in `CHANGELOG.md` into a dated heading, `vX.Y.Z.md` replaces this page, and this one returns to empty.
 
-**80 commands** across 11 groups, with 35 aliases — 2 added and 0 updated since v0.3.0, and no command removed or renamed.
+**80 commands** across 11 groups, with 35 aliases — 2 added and 1 updated since v0.3.0, and no command removed or renamed.
 
 Change markers below are **relative to v0.3.0**:
 
@@ -23,7 +23,7 @@ Within a group: what is new since the last release, then what is kept. Sorted by
 | | Command | Alias | What it does |
 | :-- | :-- | :-- | :-- |
 | ✨ | `Find-GitHistory` |  | Find the commits whose diff contains a pattern, optionally within matching paths. |
-| ➖ | `New-BranchName` | `branch-name` | Slugify free text into a git branch name, keeping an issue key at the front. |
+| 🔄 | `New-BranchName` | `branch-name` | Slugify free text into a git branch name, with an issue key or a type prefix at the front. |
 | ➖ | `Invoke-Clone` | `clone` | Clone a repository into the repos root and switch to it. |
 | ➖ | `Get-CloneCommand` | `clone-command` | Copy a ready-to-run git clone line for the current repository to the clipboard. |
 | ➖ | `gaa` |  | git add . — stage everything in the current directory. |
@@ -159,7 +159,8 @@ Within a group: what is new since the last release, then what is kept. Sorted by
 | :-- | :-- | :-- |
 | ✨ Added | `Get-EmptyDirectory` | List the directories that hold nothing, as objects that can be piped, filtered and sorted. Hidden entries count as content, so a directory holding only a `.gitignore` is not reported as empty; `-EmptyOfFiles` matches the wider thing, a tree with no files anywhere inside it. |
 | ✨ Added | `Find-GitHistory` | Search history, not the working tree, for a text pattern across commits, optionally limited to a pathspec such as `*.cs`. Emits one object per matching commit with its sha, date, author and subject, so the result can be filtered and sorted rather than read off a screen. |
+| 🔄 Updated | `New-BranchName` | The prefix now defaults to `feature/` where it previously produced a bare slug, and `-Bug`, `-Hotfix`, `-Chore`, `-Docs`, `-Refactor` and `-Test` select `bugfix/`, `hotfix/`, `chore/`, `docs/`, `refactor/` and `test/` in its place. A type switch leads and the issue key follows it, so `-Bug 'PICR-390 fix the flaky test'` gives `bugfix/PICR-390-fix-the-flaky-test`; an issue key with no switch keeps the shape it had. |
 
-**Also** - `fs.psm1` and `git.psm1` each gained a command, the manifest's `FunctionsToExport` was extended, and the command index, `tests/fs.Tests.ps1`, `tests/git.Tests.ps1` and the command count in `AGENTS.md` were updated to match. `ModuleVersion` is unchanged: this is work in progress, and the release that carries it moves these rows into a version of its own. `docs/releases/` also gained a page per released version, generated from the published package, and `docs/releases/next.md` for this release, generated from the working tree.
+**Also** - `fs.psm1` and `git.psm1` each gained a command, the manifest's `FunctionsToExport` was extended, and the command index, `tests/fs.Tests.ps1`, `tests/git.Tests.ps1` and the command count in `AGENTS.md` were updated to match. `ModuleVersion` is unchanged: this is work in progress, and the release that carries it moves these rows into a version of its own. `docs/releases/` also gained a page per released version, generated from the published package, and `docs/releases/next.md` for this release, generated from the working tree. `New-BranchName`'s new default is carried through its help, its tests in `tests/git.Tests.ps1` and its command-index row, with `docs/command-usage.md` and `docs/releases/next.md` regenerated for it.
 
 **Notes** — `Find-GitHistory` runs git's `-G`, so a commit matches when a line added or removed in its diff matches the pattern: the answer is the change itself rather than the file's content today, which is what separates it from grepping the working tree. A pathspec is passed through unchanged, so `-Path '*.cs'` means what git means by it. Its own test had to be fixed after the fact — the negative assertion wrote the pattern it was searching for as a literal in its own file, so from the commit that added the test `git log -G` found that literal there and the assertion matched the commit introducing it. The pattern is now built at run time, so it cannot appear in any commit, and the suite is re-run after the commit rather than before it.

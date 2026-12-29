@@ -21,7 +21,7 @@ in. Commands marked `†` need an external tool (noted in the row).
 | `Reset-GitAuthors` | `git-reset-authors` | Rewrite history from the root and re-stamp every commit with the current identity. **Destructive.** |
 | `Get-CloneCommand` | `clone-command` | Copy a ready-to-run `git clone <origin>` line for the current repo. |
 | `Invoke-Clone` | `clone` | Clone a repo into the repos root (derives the path from the URL) and switch to it. |
-| `New-BranchName` | `branch-name` | Slugify free text into an `ISSUE/description` branch name. |
+| `New-BranchName` | `branch-name` | Slugify free text into a branch name — a leading issue key, or `feature/` by default and `bugfix/`, `hotfix/`, `chore/`, `docs/`, `refactor/`, `test/` from a switch. |
 | `Find-GitHistory` | | Find commits whose diff contains a pattern, optionally limited to a pathspec such as `*.cs`. |
 | `gs` `gaa` `gd` `gds` `gpull` `gco` `gf` | | One-keystroke git: `status`, `add .`, `diff`, `diff --staged`, `pull`, `checkout`, `fetch --all`. |
 

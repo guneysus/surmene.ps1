@@ -10,21 +10,50 @@ BeforeAll {
 AfterAll { if ($script:Module) { Remove-Module -ModuleInfo $script:Module -Force -ErrorAction SilentlyContinue } }
 
 Describe 'New-BranchName' {
-    It 'takes a leading issue key as the prefix' {
+    It 'takes a leading issue key as the first segment' {
         New-BranchName 'PICR-390 Image Recognition Backend API Connection' |
             Should -Be 'PICR-390/image-recognition-backend-api-connection'
     }
 
-    It 'uses an explicit prefix when the text carries no issue key' {
-        New-BranchName -Text 'Add retry to the client' -Prefix feat | Should -Be 'feat/add-retry-to-the-client'
+    It 'defaults the prefix to feature/' {
+        New-BranchName 'Fix the flaky test' | Should -Be 'feature/fix-the-flaky-test'
     }
 
-    It 'returns a bare slug when there is no prefix at all' {
-        New-BranchName 'Fix the flaky test' | Should -Be 'fix-the-flaky-test'
+    It 'uses an explicit prefix, with or without its trailing slash' {
+        New-BranchName -Text 'Add retry to the client' -Prefix feat | Should -Be 'feat/add-retry-to-the-client'
+        New-BranchName -Text 'Add retry to the client' -Prefix 'feat/' | Should -Be 'feat/add-retry-to-the-client'
+    }
+
+    It 'returns a bare slug when the prefix is empty' {
+        New-BranchName -Text 'Fix the flaky test' -Prefix '' | Should -Be 'fix-the-flaky-test'
+    }
+
+    It 'takes its prefix from each type switch' {
+        $expected = [ordered]@{
+            Bug = 'bugfix/'; Hotfix = 'hotfix/'; Chore = 'chore/'
+            Docs = 'docs/'; Refactor = 'refactor/'; Test = 'test/'
+        }
+        foreach ($name in $expected.Keys) {
+            $splat = @{ Text = 'Tidy the thing up'; $name = $true }
+            New-BranchName @splat |
+                Should -Be "$($expected[$name])tidy-the-thing-up" -Because "the $name switch sets $($expected[$name])"
+        }
+    }
+
+    It 'lets a type switch override the prefix' {
+        New-BranchName 'Fix the flaky test' -Bug -Prefix feat | Should -Be 'bugfix/fix-the-flaky-test'
+    }
+
+    It 'keeps the issue key after the type' {
+        New-BranchName 'PICR-390 fix the flaky test' -Bug | Should -Be 'bugfix/PICR-390-fix-the-flaky-test'
+    }
+
+    It 'refuses more than one type switch' {
+        { New-BranchName 'Fix the flaky test' -Bug -Hotfix } | Should -Throw
     }
 
     It 'transliterates and strips punctuation from the slug' {
-        New-BranchName 'Kırıntı: clean-up, round 2 (final!)' | Should -Be 'kirinti-clean-up-round-2-final'
+        New-BranchName 'Kırıntı: clean-up, round 2 (final!)' | Should -Be 'feature/kirinti-clean-up-round-2-final'
     }
 }
 
