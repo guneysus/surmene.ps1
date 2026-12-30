@@ -1,4 +1,4 @@
-$pester = Get-Module Pester -ListAvailable | Sort-Object Version -Descending | Select-Object -First 1
+﻿$pester = Get-Module Pester -ListAvailable | Sort-Object Version -Descending | Select-Object -First 1
 if (-not $pester -or $pester.Version -lt [version]'5.0.0') {
     throw 'Pester v5 or later is required. Install-Module Pester -MinimumVersion 5.0.0 -Scope CurrentUser -Force'
 }
@@ -11,7 +11,7 @@ if (-not $pester -or $pester.Version -lt [version]'5.0.0') {
 # So every Describe that needs the .env writes it itself, in its own BeforeAll.
 
 BeforeAll {
-    $script:ManifestPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'surmene/surmene.psd1'
+    $script:ManifestPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'src/surmene.psd1'
     $script:Module = Import-Module -Name $ManifestPath -PassThru -Force
 }
 AfterAll {

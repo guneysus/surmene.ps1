@@ -40,11 +40,11 @@ jobs:
 
       - name: Manifest is valid
         run: |
-          $manifest = Test-ModuleManifest -Path ./surmene/surmene.psd1
+          $manifest = Test-ModuleManifest -Path ./src/surmene.psd1
           Write-Host "$($manifest.Name) $($manifest.Version) — $($manifest.ExportedFunctions.Count) exported commands"
 
       - name: Lint
-        run: Invoke-ScriptAnalyzer -Path ./surmene -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+        run: Invoke-ScriptAnalyzer -Path ./src -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
 
       - name: Test
         run: |

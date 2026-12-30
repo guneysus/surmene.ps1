@@ -4,7 +4,7 @@ if (-not $pester -or $pester.Version -lt [version]'5.0.0') {
 }
 
 BeforeAll {
-    $script:ManifestPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'surmene/surmene.psd1'
+    $script:ManifestPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'src/surmene.psd1'
     $script:Module = Import-Module -Name $ManifestPath -PassThru -Force
 }
 AfterAll { if ($script:Module) { Remove-Module -ModuleInfo $script:Module -Force -ErrorAction SilentlyContinue } }
@@ -45,14 +45,14 @@ Describe 'Out-Clipboard' {
     # the module's scope, so it reports through a global.
     It 'formats and copies the pipeline output' {
         $global:surmeneCopied = $null
-        Mock Set-Clipboard { param($Value) $global:surmeneCopied = $Value } -ModuleName text
+        Mock Set-Clipboard { param($Value) $global:surmeneCopied = $Value } -ModuleName surmene
         'hello' | Out-Clipboard
         $global:surmeneCopied.Trim() | Should -Be 'hello'
     }
 
     It 'omits the trailing newline when asked' {
         $global:surmeneCopied = $null
-        Mock Set-Clipboard { param($Value) $global:surmeneCopied = $Value } -ModuleName text
+        Mock Set-Clipboard { param($Value) $global:surmeneCopied = $Value } -ModuleName surmene
         'hello' | Out-Clipboard -NoNewline
         $global:surmeneCopied | Should -Be 'hello'
     }

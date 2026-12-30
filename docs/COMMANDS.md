@@ -1,7 +1,6 @@
 # surmene command index
 
-Every exported command, grouped by theme. Each theme is one submodule file under `surmene/`, so a group here maps
-one-to-one to a file you can read.
+Every exported command. Each command is one file under `src/Public/`, so a row here maps one-to-one to a file you can read.
 
 Legend: **Alias** is the shorthand you can type instead; an empty alias cell means the function name is the only way
 in. Commands marked `†` need an external tool (noted in the row).

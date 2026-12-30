@@ -7,15 +7,14 @@ if (-not $pester -or $pester.Version -lt [version]'5.0.0') {
 
 BeforeAll {
     $script:ModuleRoot   = Split-Path -Parent $PSScriptRoot
-    $script:ManifestPath = Join-Path $ModuleRoot 'surmene/surmene.psd1'
+    $script:ManifestPath = Join-Path $ModuleRoot 'src/surmene.psd1'
     $script:IndexPath    = Join-Path $ModuleRoot 'docs/COMMANDS.md'
     $script:Module       = Import-Module -Name $ManifestPath -PassThru -Force
     $script:Manifest     = Test-ModuleManifest -Path $ManifestPath
 
-    $script:themeFiles = Get-ChildItem -Path (Join-Path $ModuleRoot 'surmene') -Filter '*.psm1' -File |
-        Where-Object Name -ne 'surmene.psm1'
+    $script:publicFiles = Get-ChildItem -Path (Join-Path $ModuleRoot 'src/Public') -Filter '*.ps1' -File
 
-    $script:definedFunctions = foreach ($file in Get-ChildItem -Path (Join-Path $ModuleRoot 'surmene') -Filter '*.psm1' -File) {
+    $script:definedFunctions = foreach ($file in $publicFiles) {
         $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
         $ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true).Name
     }
@@ -46,14 +45,16 @@ Describe 'surmene manifest' {
 }
 
 Describe 'structure guard' {
-    It 'declares every theme file on disk as a nested module' {
-        # $Manifest.NestedModules holds ModuleInfo objects, whose Name has no extension
-        $onDisk = ($themeFiles.BaseName | Sort-Object)
-        $declared = ($Manifest.NestedModules.Name | Sort-Object)
-        $declared | Should -Be $onDisk
+    It 'has one exported function per file under src/Public' {
+        foreach ($file in $publicFiles) {
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
+            $functions = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true))
+            $functions.Count | Should -Be 1
+            $functions[0].Name | Should -Be $file.BaseName
+        }
     }
 
-    It 'exports every function defined in a theme file' {
+    It 'exports every function defined under src/Public' {
         $missing = $definedFunctions | Where-Object { $_ -notin $Manifest.ExportedFunctions.Keys }
         $missing | Should -BeNullOrEmpty
     }
@@ -129,15 +130,15 @@ Describe 'changelog guard' {
 }
 
 Describe 'load-time initialisation' {
-    It 'defines the wrappers whose targets exist' {
-        if (Get-Command python3, python, dotnet -ErrorAction SilentlyContinue) {
-            $Global:Wrappers | Should -Not -BeNullOrEmpty
+    It 'defines no global wrappers when the current module has no wrapper loader' {
+        if (-not (Get-Command Set-Wrapper -ErrorAction SilentlyContinue)) {
+            $Global:Wrappers | Should -BeNullOrEmpty
         }
     }
 
-    It 'registers the global alias for lazygit only when lazygit is installed' {
-        if (Get-Command lazygit -ErrorAction SilentlyContinue) {
-            (Get-Alias gg -ErrorAction SilentlyContinue).Definition | Should -Be 'lazygit'
+    It 'does not register the old lazygit alias unless its loader is present' {
+        if (-not (Get-Command Set-Wrapper -ErrorAction SilentlyContinue)) {
+            (Get-Alias gg -ErrorAction SilentlyContinue) | Should -BeNullOrEmpty
         }
     }
 }

@@ -25,23 +25,17 @@ initialisation; the manifest declares the themes as **NestedModules**.
 
 ```
 surmene.ps1/
-├── surmene/
-│   ├── surmene.psd1            # manifest: NestedModules = the 10 theme files, FunctionsToExport explicit
-│   ├── surmene.psm1            # root: load-time init only (aliases, pre-created wrappers)
-│   ├── git.psm1                # Git
-│   ├── fs.psm1                 # filesystem + navigation
-│   ├── linux.psm1              # OS, system, containers
-│   ├── env.psm1                # environment + .env
-│   ├── text.psm1               # text + pipeline
-│   ├── net.psm1                # network, web, AI
-│   ├── dotnet.psm1             # .NET + dev tooling
-│   ├── prompt.psm1             # prompt, shell, appearance
-│   ├── crypto.psm1             # crypto helpers
-│   └── wrappers.psm1           # wrapper mechanism + load-time wrappers
+├── src/
+│   ├── Public/                 # exported commands, one function per .ps1 file
+│   ├── Private/                # internal helpers, not exported
+│   ├── Classes/                # optional PowerShell classes / enums
+│   ├── Formats/                # optional *.Format.ps1xml
+│   ├── surmene.psd1            # manifest: explicit FunctionsToExport / AliasesToExport
+│   └── surmene.psm1            # loader
 ├── tests/
 │   ├── surmene.Tests.ps1       # manifest, exports, structure guard, docs guard
-│   ├── git.Tests.ps1           # …one per theme
 │   └── …
+├── build/                      # build / publish script
 ├── docs/
 │   ├── COMMANDS.md             # the themed command index
 │   ├── BUILD.md                # how to develop, test, lint (already exists)
@@ -182,7 +176,7 @@ Set-Alias -Name 'git-reset-authors' -Value 'Reset-GitAuthors'
 Mirror the sibling `surmene/` pipeline, scoped to `surmene.ps1/**`:
 
 ```yaml
-build+test:  mcr.microsoft.com/powershell:7.5-alpine  →  Invoke-ScriptAnalyzer -Path ./surmene -Recurse
+build+test:  mcr.microsoft.com/powershell:7.5-alpine  →  Invoke-ScriptAnalyzer -Path ./src -Recurse
                                                           Invoke-Pester -Path ./tests
 publish:     only on a v* tag  →  Publish-Module -Repository PSGallery -NuGetApiKey $PSGALLERY_API_KEY
 ```
@@ -225,9 +219,9 @@ Beyond the ported `surmene.Tests.ps1`:
 
 ## Acceptance criteria
 
-- `Test-ModuleManifest ./surmene/surmene.psd1` passes; `Import-Module` works on Linux with PowerShell 7 and defines
+- `Test-ModuleManifest ./src/surmene.psd1` passes; `Import-Module` works on Linux with PowerShell 7 and defines
   every documented command plus the load-time wrappers.
 - `Invoke-Pester -Path ./tests` is green, including the structure and docs guards.
-- `Invoke-ScriptAnalyzer -Path ./surmene -Recurse` reports nothing outside the documented exclusions.
+- `Invoke-ScriptAnalyzer -Path ./src -Recurse` reports nothing outside the documented exclusions.
 - No Windows-only path, no `;`-separated `PATH` handling, no secrets in the repository.
 - `docs/COMMANDS.md` lists every exported command, grouped by theme, with no orphans in either direction.

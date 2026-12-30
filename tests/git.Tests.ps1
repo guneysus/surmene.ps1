@@ -4,7 +4,7 @@ if (-not $pester -or $pester.Version -lt [version]'5.0.0') {
 }
 
 BeforeAll {
-    $script:ManifestPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'surmene/surmene.psd1'
+    $script:ManifestPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'src/surmene.psd1'
     $script:Module = Import-Module -Name $ManifestPath -PassThru -Force
 }
 AfterAll { if ($script:Module) { Remove-Module -ModuleInfo $script:Module -Force -ErrorAction SilentlyContinue } }
@@ -99,7 +99,7 @@ Describe 'Find-GitHistory' {
     }
 
     It 'limits the search to a pathspec' {
-        (Find-GitHistory 'Get-GitDirectory' -Path 'surmene/*.psm1') | Should -Not -BeNullOrEmpty
+        (Find-GitHistory 'Get-GitDirectory' -Path 'src/Public/*.ps1') | Should -Not -BeNullOrEmpty
     }
 
     It 'returns nothing when the pathspec excludes the only match' {

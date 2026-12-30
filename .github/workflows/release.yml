@@ -53,7 +53,7 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          $manifestVersion = (Test-ModuleManifest -Path ./surmene/surmene.psd1).Version.ToString()
+          $manifestVersion = (Test-ModuleManifest -Path ./src/surmene.psd1).Version.ToString()
           Write-Host "manifest ModuleVersion : $manifestVersion"
 
           $version = $manifestVersion
@@ -112,7 +112,7 @@ jobs:
 
       - name: Lint and test before anything is published
         run: |
-          Invoke-ScriptAnalyzer -Path ./surmene -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+          Invoke-ScriptAnalyzer -Path ./src -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
           $result = Invoke-Pester -Path ./tests -Output Detailed -PassThru
           Write-Host "passed $($result.PassedCount)  failed $($result.FailedCount)"
           if ($result.FailedCount -gt 0) { throw "$($result.FailedCount) test(s) failed, so nothing is published" }
@@ -138,7 +138,7 @@ jobs:
                   throw 'MYGET_API_KEY is not set for this repository, so nothing was published. Add it with: gh secret set MYGET_API_KEY'
               }
 
-              Publish-Module -Path ./surmene -Repository myget -NuGetApiKey $env:MYGET_API_KEY -Verbose -Confirm:$false
+              Publish-Module -Path ./src -Repository myget -NuGetApiKey $env:MYGET_API_KEY -Verbose -Confirm:$false
 
           @"
           ### Published
@@ -152,7 +152,7 @@ jobs:
           # Publish-Module checks for an existing version even under -WhatIf. 'cannot be published as the current
           # version ... is already available' is proof the version is live, not a broken pipeline.
           else {
-            Publish-Module -Path ./surmene -Repository myget -NuGetApiKey 'dry-run' -WhatIf
+            Publish-Module -Path ./src -Repository myget -NuGetApiKey 'dry-run' -WhatIf
 
           @"
           ### Dry run

@@ -4,7 +4,7 @@ if (-not $pester -or $pester.Version -lt [version]'5.0.0') {
 }
 
 BeforeAll {
-    $script:ManifestPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'surmene/surmene.psd1'
+    $script:ManifestPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'src/surmene.psd1'
     $script:Module = Import-Module -Name $ManifestPath -PassThru -Force
 }
 AfterAll {
@@ -166,7 +166,7 @@ Describe 'New-SshKeyPair' {
     }
 
     It 'copies the public key unless told not to' {
-        Mock Set-Clipboard { param($Value) $global:surmeneSshCopied = $Value } -ModuleName ssh
+        Mock Set-Clipboard { param($Value) $global:surmeneSshCopied = $Value } -ModuleName surmene
         $key = New-SshKeyPair -Directory $keys
         $global:surmeneSshCopied.Trim() | Should -Be $key.PublicKey
     }

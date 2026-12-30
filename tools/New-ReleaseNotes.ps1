@@ -45,7 +45,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$moduleDir     = Join-Path $RepoRoot 'surmene'
+$moduleDir     = Join-Path $RepoRoot 'src'
 $outDir        = Join-Path $RepoRoot 'docs/releases'
 $changelogPath = Join-Path $RepoRoot 'CHANGELOG.md'
 if (-not $CacheDir) { $CacheDir = Join-Path ([IO.Path]::GetTempPath()) 'surmene-release-notes' }
@@ -175,7 +175,7 @@ function Get-ReleaseSurface {
     }
 
     $files = @(); $functions = @()
-    foreach ($file in (Get-ChildItem -Path $Root -Filter '*.psm1' -File -Recurse | Sort-Object FullName)) {
+    foreach ($file in (Get-ChildItem -Path $Root -Include *.ps1, *.psm1 -File -Recurse | Sort-Object FullName)) {
         $rel   = $file.FullName.Substring($Root.TrimEnd('/', '\').Length).TrimStart('/', '\').Replace('\', '/')
         $raw   = Get-Content -Raw -LiteralPath $file.FullName
         $lines = $raw -split "\r?\n"
@@ -420,7 +420,7 @@ function Format-FileDeltas {
     $tree = {
         param($Root)
         $out = @{}
-        foreach ($f in Get-ChildItem -Path $Root -Filter '*.psm1' -File -Recurse) {
+        foreach ($f in Get-ChildItem -Path $Root -Include *.ps1, *.psm1 -File -Recurse) {
             $rel = $f.FullName.Substring($Root.TrimEnd('/', '\').Length).TrimStart('/', '\').Replace('\', '/')
             $out[$rel] = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
         }
@@ -774,7 +774,7 @@ function New-IndexPage {
 # ---------------------------------------------------------------------------------------------
 
 $themeMap = Get-ThemeMap -RepoRoot $RepoRoot -Nested @(
-    (Import-PowerShellDataFile (Join-Path $moduleDir 'surmene.psd1')).NestedModules
+    (Get-ChildItem -Path (Join-Path $moduleDir 'Public') -Filter '*.ps1' -File | Sort-Object Name | ForEach-Object BaseName)
 )
 $changelog = Get-ChangelogIndex -Path $changelogPath
 # Note the name: PowerShell variable names are case-insensitive, so a local called $feed is the

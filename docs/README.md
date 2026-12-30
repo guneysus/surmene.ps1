@@ -41,7 +41,7 @@ From a checkout:
 
 ```powershell
 git clone https://github.com/guneysus/surmene.ps1.git
-Import-Module ./surmene.ps1/surmene/surmene.psd1 -Force
+Import-Module ./surmene.ps1/src/surmene.psd1 -Force
 ```
 
 Requires **PowerShell 7.0 or later**. Individual commands need external tools — `fzf`, `git`, `dotnet ef`, `podman`,
@@ -62,52 +62,47 @@ Get-Process | Out-Clipboard # send output straight to the clipboard
 
 ## What is inside
 
-Commands are grouped into eleven themes; each theme is one submodule file under `surmene/`:
+Commands are grouped under `src/Public` as one function per file; `src/Private` holds internal helpers that are not exported.
 
-| Theme | File | Examples |
-|---|---|---|
-| Git | `git.psm1` | `gs`, `branch-name`, `clone`, `git-local-conf`, `git-reset-authors` |
-| Filesystem and navigation | `fs.psm1` | `lsd`, `touch`, `cfp`, `nav`, `repos`, `..` `...` `....` |
-| Linux and system | `linux.psm1` | `Get-BootTime`, `Show-Path`, `Get-RecentErrors`, `Update-OpenWebUi` |
-| Environment and configuration | `env.psm1` | `dotenv`, `Read-Env`, `Switch-EnvFile`, `export` |
-| Text and pipeline | `text.psm1` | `upper`, `lower`, `xargs`, `emails` |
-| Network, web and AI | `net.psm1` | `public-ip`, `jcurl`, `summarize`, `wol` |
-| SSH | `ssh.psm1` | `Get-SshConfigHosts`, `New-SshKeyPair`, `Copy-SshId`, `Set-SshKeyAcl` |
-| .NET and dev tooling | `dotnet.psm1` | `Get-Solutions`, `Start-Project`, `Find-DbContexts`, `New-Func` |
-| Prompt, shell and appearance | `prompt.psm1` | `Switch-Prompt`, `Write-CurrentDir`, `Greet`, `Edit-Profile` |
-| Crypto | `crypto.psm1` | `Get-Key`, `Get-AesEncrypted` |
-| Wrappers and aliases | `wrappers.psm1` | `xalias`, `wrappers` |
+| Area | Examples |
+|---|---|
+| SSH | `Get-SshConfigHosts`, `New-SshKeyPair`, `Copy-SshId`, `Set-SshKeyAcl` |
+| Text and pipeline | `upper`, `lower`, `xargs`, `emails`, `Out-Clipboard` |
+| Introspection | `Get-Definition` |
 
-**Full command index: [COMMANDS.md](COMMANDS.md)** — every command with its alias and one-line description, grouped by
-theme. One theme here is one file in `surmene/`.
+**Full command index: [COMMANDS.md](COMMANDS.md)** — every command with its alias and one-line description. Each command lives in its own file under `src/Public/`.
 
 **Repository: <https://github.com/guneysus/surmene.ps1>** — the source, the issues and the releases.
 
 ## Layout
 
 ```
-surmene/
-├── surmene.psd1     # manifest — declares the theme submodules and the exported commands
-├── surmene.psm1     # root module — load-time initialisation only
-└── *.psm1           # one file per theme (see the table above)
-tests/               # Pester v5 tests, one file per theme
-docs/                # this documentation · COMMANDS.md · BUILD.md · MIGRATION.md · _config.yml · img/
+src/
+├── Public/              # exported commands, one function per .ps1 file
+├── Private/             # internal helpers, not exported
+├── Classes/             # optional PowerShell classes / enums
+├── Formats/             # optional *.Format.ps1xml
+├── surmene.psd1         # hand-written module manifest
+└── surmene.psm1         # loader
+tests/                   # Pester v5 tests
+build/                   # build / publish script
+docs/                    # this documentation · COMMANDS.md · BUILD.md · MIGRATION.md · _config.yml · img/
 ```
 
 ## Development
 
 ```powershell
-Import-Module ./surmene/surmene.psd1 -Force     # load your working copy
+Import-Module ./src/surmene.psd1 -Force     # load your working copy
 Invoke-Pester -Path ./tests -Output Detailed    # tests
-Invoke-ScriptAnalyzer -Path ./surmene -Recurse  # lint
-Test-ModuleManifest ./surmene/surmene.psd1      # manifest sanity
+Invoke-ScriptAnalyzer -Path ./src -Recurse  # lint
+Test-ModuleManifest ./src/surmene.psd1      # manifest sanity
 ```
 
 See [BUILD.md](BUILD.md) for the details and [MIGRATION.md](MIGRATION.md) for the plan that brings the 0.0.6 module's
 functionality into this one.
 
 Two rules keep the module honest, both enforced by tests: every exported command is documented in `COMMANDS.md`, and
-the manifest's `NestedModules` matches the theme files on disk.
+every function under `src/Public` is exported by the manifest.
 
 ## Versioning
 

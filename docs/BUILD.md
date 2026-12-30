@@ -13,7 +13,7 @@ A PowerShell module for Surmene.
 Import the module manifest into your current session:
 
 ```powershell
-Import-Module ./surmene/surmene.psd1 -Force
+Import-Module ./src/surmene.psd1 -Force
 ```
 
 ## Static Analysis (Linting)
@@ -21,7 +21,7 @@ Import-Module ./surmene/surmene.psd1 -Force
 Run PSScriptAnalyzer across the module:
 
 ```powershell
-Invoke-ScriptAnalyzer -Path ./surmene -Recurse
+Invoke-ScriptAnalyzer -Path ./src -Recurse
 ```
 
 ## Testing
@@ -37,7 +37,7 @@ Invoke-Pester -Path ./tests/ -Output Detailed
 Verify that the module manifest is well-formed:
 
 ```powershell
-Test-ModuleManifest ./surmene/surmene.psd1
+Test-ModuleManifest ./src/surmene.psd1
 ```
 
 ## Continuous integration
@@ -49,8 +49,8 @@ publishes.
 Run the same checks locally before pushing:
 
 ```powershell
-Test-ModuleManifest ./surmene/surmene.psd1
-Invoke-ScriptAnalyzer -Path ./surmene -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+Test-ModuleManifest ./src/surmene.psd1
+Invoke-ScriptAnalyzer -Path ./src -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
 $r = Invoke-Pester -Path ./tests -Output Detailed -PassThru; if ($r.FailedCount) { throw "$($r.FailedCount) failed" }
 ```
 
@@ -100,15 +100,15 @@ same input differently on a machine set to another locale, so the pages would no
 
 A command starts outside the module, as a file you dot-source in a session. Keep such files in a folder named
 `_incubation/` at the repository root if they should be shared and reviewed rather than kept in a scratch directory:
-outside `surmene/` and `tests/`, so CI neither lints nor tests them, which is the point — a candidate can be rough while
+outside `src/` and `tests/`, so CI neither lints nor tests them, which is the point — a candidate can be rough while
 its shape settles. Give each one its own file, named after the command it aims to become, and write it in the house
 style (approved verb, comment-based help, `[CmdletBinding()]`, no machine-specific paths, objects rather than formatted
 tables) so that promoting it is a move rather than a rewrite.
 
-Promotion is an ordinary change to the module: move the command into its theme file, add a test file under `tests/`, add
+Promotion is an ordinary change to the module: add the command as its own file under `src/Public/`, add a test file under `tests/`, add
 its row to `docs/COMMANDS.md`, add its row to the `## Unreleased` table in `CHANGELOG.md`, bump `ModuleVersion`,
 and delete the file. Two guard tests hold
-the middle of that list: the structure guard fails until the manifest's `NestedModules` and the theme files agree, and
+the middle of that list: the structure guard fails until every function under `src/Public` is exported by the manifest, and
 the documentation guard fails until every exported command is in the index. Nothing should sit in such a folder for
 long — an untouched candidate is a decision nobody has made.
 
@@ -122,7 +122,7 @@ the module — most of what it says is enforced by a failing test rather than by
 
 **Publishing is triggered by a GitHub release**, from `main` — `.github/workflows/release.yml`:
 
-1. Bump `ModuleVersion` in `surmene/surmene.psd1` — a fix is a patch, new commands a minor version — and update the
+1. Bump `ModuleVersion` in `src/surmene.psd1` — a fix is a patch, new commands a minor version — and update the
    version pinned in `tests/surmene.Tests.ps1`, which the changelog guard also holds against the manifest.
 2. Move the `## Unreleased` rows of `CHANGELOG.md` into a new `## <version> — <date>` section: the table of commands
    added, removed, updated and renamed, with the **Also** and **Notes** lines underneath it. A release whose changes are
@@ -169,7 +169,7 @@ Register-PSRepository -Name myget `
     -PublishLocation 'https://www.myget.org/F/guneysu/api/v2/package' `
     -InstallationPolicy Trusted
 
-Publish-Module -Path ./surmene -Repository myget -NuGetApiKey $env:MYGET_API_KEY
+Publish-Module -Path ./src -Repository myget -NuGetApiKey $env:MYGET_API_KEY
 ```
 
 The PowerShell Gallery is not used yet; `Publish-Module -Repository PSGallery` with the module name `surmene` — free

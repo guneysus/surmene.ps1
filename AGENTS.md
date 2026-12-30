@@ -9,11 +9,18 @@ NuGet package, while the module itself is published as `surmene`.
 ## Project overview
 
 A toolkit, not a framework: git helpers, filesystem and navigation shortcuts, environment tooling, SSH helpers, prompt
-styles, .NET and EF helpers, and a few local-AI conveniences. **80 commands across eleven theme submodules**, one theme
-per file, with a command index grouped the same way so the code and the documentation sit on one axis.
+styles, .NET and EF helpers, and a few local-AI conveniences. **10 exported commands**, each one function per file
+under `src/Public/`, with a command index grouped so the code and the documentation sit on one axis.
 
 Developed with an agentic approach, in the open: the repository is public, the module is published from it to a public
 MyGet feed, and its documentation is served from it by GitHub Pages.
+
+The module is organised to the house guidance in
+[`docs/powershell-best-practices-guide.md`](docs/powershell-best-practices-guide.md): a `src/` tree split into
+`Public/`, `Private/`, `Classes/` and `Formats/`, one exported function per file, an explicit manifest, a build step,
+and guardrails (PSScriptAnalyzer and Pester) in CI. Where the guide and a rule below disagree, the rule below wins:
+the two deliberate departures are that the manifest is hand-edited rather than generated, and that the name surface
+is the module's own rather than noun-prefixed.
 
 ## Repository layout
 
@@ -24,11 +31,15 @@ surmene.ps1/
 ├── CHANGELOG.md               # release by release, as a table of what happened to each command
 ├── LICENSE                    # MIT
 ├── PSScriptAnalyzerSettings.psd1   # lint settings; each exclusion carries its reason
-├── surmene/
-│   ├── surmene.psd1           # manifest — hand-written, declares the themes and the exports
-│   ├── surmene.psm1           # root module — load-time initialisation only
-│   └── *.psm1                 # one file per theme, eleven of them
-├── tests/                     # Pester tests, one file per theme, plus the guards
+├── src/
+│   ├── Public/                # exported commands, one function per .ps1 file
+│   ├── Private/               # internal helpers, not exported
+│   ├── Classes/               # optional PowerShell classes / enums
+│   ├── Formats/               # optional *.Format.ps1xml
+│   ├── surmene.psd1           # manifest — hand-written, declares the exports
+│   └── surmene.psm1           # loader
+├── tests/                     # Pester tests, plus the guards
+├── build/                     # build and publish script
 ├── tools/                     # repository maintenance: the release notes and the command-usage report
 ├── docs/                      # the documentation, published by GitHub Pages
 └── .github/workflows/         # ci, release, pages
@@ -39,14 +50,15 @@ surmene.ps1/
 These are not style preferences — tests fail if they are broken, and the tests are the specification for how to add a
 command. Read them before changing the module.
 
-- **One theme = one file = one section of the index.** A new theme means a new `surmene/<theme>.psm1`, declared in the
-  manifest's `NestedModules`; the structure guard fails until the manifest and the files on disk agree.
-- **Every function defined in a theme file must be exported.** No private helpers: inline them, or put them in their own
-  file and export them. The structure guard fails otherwise.
+- **One exported function = one file under `src/Public`.** The file is named after the function, and the structure guard
+  fails until every function there is listed in the manifest's `FunctionsToExport`.
+- **Private helpers go under `src/Private`.** They are loaded but never exported; the manifest's `FunctionsToExport` and
+  `AliasesToExport` stay explicit lists.
 - **Every exported command needs a row in `docs/COMMANDS.md`**, with the command name in backticks as the first cell,
   written *above* the "Wrappers created at load time" heading — the documentation guard reads only the tables before it.
 - **The manifest is written and edited by hand.** Never regenerate it: a `New-ModuleManifest`-based reinit emits a fresh
-  `GUID` and resets the version, which breaks the identity of a published module.
+  `GUID` and resets the version, which breaks the identity of a published module. This is a deliberate exception to the
+  guide's "generate a manifest" advice; edit the `.psd1` in place instead.
 - **`FunctionsToExport` and `AliasesToExport` are explicit lists.** Never a wildcard: that would export whatever happens
   to be in scope, helpers included.
 - Tests pin things that must not drift — the `GUID`, and `ModuleVersion`. A deliberate version bump therefore also
@@ -61,9 +73,17 @@ command. Read them before changing the module.
 
 - **An approved verb on the function, with any legacy name kept as an alias** — the surface gets correct, muscle memory
   survives. Never alias a name the platform already owns: `ssh-copy-id` is a real binary, so it is not an alias here.
+  Noun prefixes are not added to the names: the surface is the module's own, and the aliases carry the short forms.
+- **Use full cmdlet and parameter names inside the code.** Aliases exist for the caller's prompt, not for the
+  implementation; a function must not depend on a user's profile.
+- **Promote only what earns a function.** A helper called once, or a two-line pipeline wrapper, is inlined; keep a
+  private helper when it is reused, isolates a risky side effect, or names a clear domain concept.
 - **Comment-based help on everything** — synopsis, description, parameters, at least one example, and `.OUTPUTS`.
 - **`[CmdletBinding()]`**, plus `SupportsShouldProcess` on anything that changes something, including something remote.
 - **Emit objects, never formatted tables.** A function ending in `Format-Table` cannot be piped or filtered.
+- **Group by capability once a folder gets crowded.** At roughly 50–100 files in `src/Public/` or `src/Private/`,
+  subfolders such as `Public/Ssh/` are fine — but the loader must recurse intentionally, and the structure guard
+  must still find every command.
 - **Never build a path by hand.** `Join-Path`, `Split-Path`, `[IO.Path]::PathSeparator`; a backslash is an ordinary
   character on Linux, and `"$HOME\.ssh\x"` is one filename there.
 - **Adapt rather than drop** when a Windows-only tool has a real equivalent — `icacls` and `chmod` are one command with
@@ -76,10 +96,10 @@ command. Read them before changing the module.
 ## Development workflow
 
 ```powershell
-Import-Module ./surmene/surmene.psd1 -Force     # load the working copy
+Import-Module ./src/surmene.psd1 -Force     # load the working copy
 Invoke-Pester -Path ./tests -Output Detailed    # tests, as ONE process — see below
-Invoke-ScriptAnalyzer -Path ./surmene -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
-Test-ModuleManifest ./surmene/surmene.psd1      # manifest sanity
+Invoke-ScriptAnalyzer -Path ./src -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+Test-ModuleManifest ./src/surmene.psd1      # manifest sanity
 ```
 
 Run the suite as a **single** `Invoke-Pester` call, the way CI does. A loop that runs one file per process hides things:
@@ -87,9 +107,15 @@ Pester empties a container's `TestDrive` when that container finishes, so a fixt
 is gone by the second `Describe`, and an assertion comparing two possibly-empty values will happily pass while the
 fixture is missing.
 
+The loader in `src/surmene.psm1` dot-sources `Public/` and `Private/` for development and import from a checkout. It is
+fine at this size; if the module grows to hundreds of files, the guide's rule applies: build a bundled release `.psm1`
+in `build/` for publishing rather than shipping hundreds of dot-sourced files, and keep `src/` as the development
+layout. Private helpers are tested through their public callers; use module-scoped testing (`InModuleScope`) only when
+a complex private helper needs direct verification.
+
 A command that is not ready to ship starts outside the module, in a folder named `_incubation/` at the repository root
 (files there are neither linted nor tested, which is the point). Promoting one is an ordinary change to the module: move
-it into its theme file, add the test, add the index row, bump the version, add a changelog entry, delete the file. Fix
+it into `src/Public/<FunctionName>.ps1`, add the test, add the index row, bump the version, add a changelog entry, delete the file. Fix
 what the review finds before promoting: the recurring defects are hand-built paths, a getter that writes, `Format-Table`
 output, a silent return when a tool is missing, and a write to a remote that is not idempotent.
 
@@ -97,7 +123,7 @@ output, a silent return when a tool is missing, and a write to a remote that is 
 
 The documentation moves in lockstep with the code, because two of its claims are tested:
 
-- `docs/COMMANDS.md` — the command index, grouped by theme, with `†` marking commands that need an external tool.
+- `docs/COMMANDS.md` — the command index, with `†` marking commands that need an external tool.
 - `README.md` and `docs/README.md` — the second mirrors the first with its links made relative, so it works both when
   browsing `docs/` and on the published site. Keep the two in step; the diff is mechanical (normalise the relative
   links back to root-relative and compare).
@@ -111,6 +137,10 @@ The documentation moves in lockstep with the code, because two of its claims are
 - `docs/command-usage.md` — the command inventory: per-command evidence and a verdict, generated by
   `tools/Measure-CommandUsage.ps1`. Regenerate it, never edit it, and read `eliminate?` as *"nothing in this
   repository names it"* rather than *"unused"* — most commands here are typed at a prompt and called by nothing.
+- `docs/powershell-best-practices-guide.md` — the house guide for organizing many small functions: promote vs.
+  inline, approved verbs, `Public`/`Private` boundaries, explicit exports, bundling for release, splitting unrelated
+  domains, and the analyzer/Pester guardrails. The conventions above implement it, with the manifest and naming
+  departures noted.
 
 ### Release notes, one page per version
 
@@ -177,14 +207,14 @@ pages rather than one: the new `vX.Y.Z.md` from the published package, and `next
 
 The site is built by GitHub Pages from `docs/` only, and it serves `docs/README.md` as its index. Two consequences: a
 page's title comes from the first heading, so nothing goes above the `#` (a comment above it silently costs the page its
-title), and the theme tables in both READMEs must agree or the site documents a theme that no longer exists.
+title), and the area tables in both READMEs must agree or the site documents an area that no longer exists.
 
 ## Releasing
 
 **A version is released by creating a GitHub release from `main`, after the version in the manifest has been bumped.**
 The order matters, and the workflow enforces the parts it can:
 
-1. Bump `ModuleVersion` in `surmene/surmene.psd1` — a fix is a patch, new commands are a minor version.
+1. Bump `ModuleVersion` in `src/surmene.psd1` — a fix is a patch, new commands are a minor version.
 2. Update the version pinned in `tests/surmene.Tests.ps1`, and move the rows under `## Unreleased` in `CHANGELOG.md` into
    a section for the new version — the changelog guard fails until the newest released heading matches the manifest.
 3. Commit and push to `main`. Wait for `ci` to go green: the release workflow runs the same tests again before it

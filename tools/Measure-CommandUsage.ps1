@@ -87,7 +87,7 @@ function Get-Surface {
         return (Get-Content -Raw -LiteralPath $JsonPath | ConvertFrom-Json)
     }
     if (-not (Test-Path -LiteralPath $Enumerator)) { throw "enumerator not found: $Enumerator" }
-    $raw = & pwsh -NoProfile -File $Enumerator -Path (Join-Path $Root 'surmene') 2>$null | Out-String
+    $raw = & pwsh -NoProfile -File $Enumerator -Path (Join-Path $Root 'src') 2>$null | Out-String
     if (-not $raw.Trim()) { throw 'enumerator produced no output' }
     return ($raw | ConvertFrom-Json)
 }
@@ -97,8 +97,8 @@ function Get-AstFact {
     param([string] $Root)
 
     $facts = [System.Collections.Generic.List[object]]::new()
-    $moduleDir = Join-Path $Root 'surmene'
-    $files = @(Get-ChildItem -Path $moduleDir -File -Filter *.psm1 -Force)
+    $moduleDir = Join-Path $Root 'src'
+    $files = @(Get-ChildItem -Path $moduleDir -File -Recurse -Include *.ps1,*.psm1 -Force)
 
     foreach ($file in $files) {
         $tokens = $null
@@ -137,7 +137,7 @@ function Get-AstFact {
 
             $facts.Add([pscustomobject]@{
                     Name      = $fn.Name
-                    File      = $file.Name
+                    File      = $file.FullName
                     StartLine = $fn.Extent.StartLineNumber
                     EndLine   = $fn.Extent.EndLineNumber
                     Lines     = $fn.Extent.EndLineNumber - $fn.Extent.StartLineNumber + 1
@@ -250,7 +250,7 @@ foreach ($cmd in $surface.functions) {
     $forms = @($name) + $aliases
     $fact = $factByName[$name]
     $ownFile = ''
-    if ($fact) { $ownFile = Join-Path (Join-Path $root 'surmene') $fact.File }
+    if ($fact) { $ownFile = $fact.File }
 
     $refs = 0
     $boilerRefs = 0
