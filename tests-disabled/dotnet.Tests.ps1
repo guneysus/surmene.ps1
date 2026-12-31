@@ -22,16 +22,16 @@ Describe 'Get-Solutions' {
 Describe 'Open-Solutions' {
     It 'hands each solution to the platform opener instead of dot-sourcing it' {
         Set-Content -LiteralPath (Join-Path $TestDrive 'One.sln') -Value ''
-        # Start-Process is called from inside the nested 'dotnet' module, so that is where the mock must land
-        Mock Start-Process { } -ModuleName dotnet
+        # Start-Process is called from inside the surmene module — the theme submodules are gone, everything is dot-sourced into one, so that is where the mock must land
+        Mock Start-Process { } -ModuleName surmene
         Open-Solutions -Path $TestDrive -Confirm:$false
-        Should -Invoke Start-Process -ModuleName dotnet -Times 1 -Exactly
+        Should -Invoke Start-Process -ModuleName surmene -Times 1 -Exactly
     }
 
     It 'opens nothing with -WhatIf' {
-        Mock Start-Process { } -ModuleName dotnet
+        Mock Start-Process { } -ModuleName surmene
         Open-Solutions -Path $TestDrive -WhatIf
-        Should -Invoke Start-Process -ModuleName dotnet -Times 0 -Exactly
+        Should -Invoke Start-Process -ModuleName surmene -Times 0 -Exactly
     }
 }
 
