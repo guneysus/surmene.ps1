@@ -133,12 +133,22 @@ jobs:
           VERSION: ${{ steps.guard.outputs.version }}
           REASON: ${{ steps.guard.outputs.reason }}
         run: |
+          # PowerShellGet resolves a module by the folder name, so a layout that keeps the manifest in src/ cannot be
+          # published directly: Publish-Module -Path ./src fails with 'no valid module was found with that path'.
+          # Stage it under a folder carrying the module's own name, publish that, and leave the tree untouched. Proven
+          # both ways: ./src is rejected, the same files under surmene/ are accepted. The wildcard deliberately skips
+          # dot-files, so the .gitkeep placeholders do not travel into the package.
+          # The same staging lives in build/Publish.ps1 — keep the two in step.
+          $module = Join-Path $env:RUNNER_TEMP 'publish/surmene'
+          New-Item -ItemType Directory -Path $module -Force | Out-Null
+          Copy-Item -Path ./src/* -Destination $module -Recurse -Force
+
           if ($env:PUSH -eq 'true') {
               if (-not $env:MYGET_API_KEY) {
                   throw 'MYGET_API_KEY is not set for this repository, so nothing was published. Add it with: gh secret set MYGET_API_KEY'
               }
 
-              Publish-Module -Path ./src -Repository myget -NuGetApiKey $env:MYGET_API_KEY -Verbose -Confirm:$false
+              Publish-Module -Path $module -Repository myget -NuGetApiKey $env:MYGET_API_KEY -Verbose -Confirm:$false
 
           @"
           ### Published
@@ -152,7 +162,7 @@ jobs:
           # Publish-Module checks for an existing version even under -WhatIf. 'cannot be published as the current
           # version ... is already available' is proof the version is live, not a broken pipeline.
           else {
-            Publish-Module -Path ./src -Repository myget -NuGetApiKey 'dry-run' -WhatIf
+            Publish-Module -Path $module -Repository myget -NuGetApiKey 'dry-run' -WhatIf
 
           @"
           ### Dry run
