@@ -11,17 +11,7 @@ function Update-WinGetPackageByPrefix {
     process {
         Write-Host "Searching for installed packages with ID starting with '$IdPrefix'..." -ForegroundColor Cyan
 
-        # Get list of available upgrades in JSON format
-        $upgradeListJson = winget upgrade --accept-source-agreements | Out-String
-
-        # Fetch upgradeable packages using Winget's output or native listing
-        # Querying winget list with preview features / direct command output
-        $rawOutput = winget upgrade --id "$IdPrefix" --accept-source-agreements 2>&1 | Out-String
-
-        # Execute winget command to get exact package IDs matching prefix
-        $installedPackages = winget list --query "$IdPrefix" | Out-String | Select-String -Pattern "^\s*(\S+)\s+(\S+$IdPrefix\S*)"
-
-        # Collect matching IDs where ID starts with the specified prefix
+        # Collect the upgradeable packages, then keep the ids that start with the prefix
         $allUpgrades = winget upgrade | Out-String -Stream
 
         $matchingIds = @()

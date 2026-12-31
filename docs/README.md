@@ -7,8 +7,11 @@
   <img src="img/logo.jpg" alt="The surmene logo: a Sürmene knife beside the words SÜRMENE POWERSHELL" width="380">
 </p>
 
-A personal PowerShell module: git helpers, filesystem and navigation shortcuts, environment tooling, prompt styles and
-a few local-AI conveniences — the small commands you reach for all day.
+A personal PowerShell module: SSH helpers, environment files, git identity, text and clipboard utilities, command
+introspection, wrappers and Windows package upgrades — the small commands you reach for all day.
+
+The wider surface it used to carry — the git, filesystem, Linux, prompt, crypto, .NET and local-AI helpers — is kept
+in the repository, unexported, under `src/Private/`.
 
 Named after the knives made in Sürmene (Trabzon), for the same reason: many blades, always to hand.
 
@@ -17,7 +20,7 @@ Named after the knives made in Sürmene (Trabzon), for the same reason: many bla
 | Page | What it is |
 | :-- | :-- |
 | [Command index](COMMANDS.md) | Every command with its alias and one-line description, grouped by theme, with the external tools each one needs |
-| [Release notes](releases/README.md) | One page per release — the commands it carried, by group, with a marker for how each moved. Includes [`next`](releases/next.md), the unreleased one |
+| [Release notes](releases/README.md) | One page per release — what it changed, by group, with a marker for how each command moved. Includes [`next`](releases/next.md), the unreleased one |
 | [Build and development](BUILD.md) | Import, test, lint, validate the manifest, what CI runs, how a release is published |
 | [Migration](MIGRATION.md) | How the 0.0.6 module became this one: the per-function triage table, the defects fixed, the decisions taken |
 
@@ -50,25 +53,28 @@ Requires **PowerShell 7.0 or later**. Individual commands need external tools �
 ## Quickstart
 
 ```powershell
-repos                       # fzf-pick a project under $env:REPOS and jump there
-branch-name -Text "PICR-390 Image Recognition Backend API Connection"
-                            # -> PICR-390-image-recognition-backend-api-connection
-dotenv                      # load ./.env into environment variables
-jcurl  https://example.com  # fetch a page as clean text (needs JINA_AI_TOKEN)
-summarize https://example.com
-                            # summarise it with a local Ollama model
-Get-Process | Out-Clipboard # send output straight to the clipboard
+Get-SshConfigHosts                     # every host in ~/.ssh/config, with the settings that apply
+New-SshKeyPair                         # a throwaway key pair, permissions already correct
+Set-GitPersonalEmail                   # this repo's user.email -> the personal noreply address
+Switch-EnvFile ./config/.env.staging   # point the module at another .env file and import it
+'Hello' | upper                        # upper-case the pipeline
+def Get-Item                           # print any command's definition
+Get-Process | Out-Clipboard            # send output straight to the clipboard
 ```
 
 ## What is inside
 
 Commands are grouped under `src/Public` as one function per file; `src/Private` holds internal helpers that are not exported.
 
-| Area | Examples |
+| Area | Commands |
 |---|---|
 | SSH | `Get-SshConfigHosts`, `New-SshKeyPair`, `Copy-SshId`, `Set-SshKeyAcl` |
-| Text and pipeline | `upper`, `lower`, `xargs`, `emails`, `Out-Clipboard` |
+| Text, pipeline and clipboard | `upper`, `lower`, `xargs`, `emails`, `Out-Clipboard` |
+| Git identity | `Set-GitPersonalEmail` |
+| Environment files | `Switch-EnvFile` |
 | Introspection | `Get-Definition` |
+| Wrappers | `Set-Wrapper` |
+| Windows packages | `Update-WinGetPackageByPrefix` |
 
 **Full command index: [COMMANDS.md](COMMANDS.md)** — every command with its alias and one-line description. Each command lives in its own file under `src/Public/`.
 
@@ -84,7 +90,8 @@ src/
 ├── Formats/             # optional *.Format.ps1xml
 ├── surmene.psd1         # hand-written module manifest
 └── surmene.psm1         # loader
-tests/                   # Pester v5 tests
+tests/                   # Pester v5 tests, plus the guards
+tests-disabled/          # tests for commands outside the surface — kept, not run
 build/                   # build / publish script
 docs/                    # this documentation · COMMANDS.md · BUILD.md · MIGRATION.md · _config.yml · img/
 ```

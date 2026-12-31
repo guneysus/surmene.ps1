@@ -1,4 +1,4 @@
-@{
+﻿@{
     # Written and edited by hand. Never regenerate it: a New-ModuleManifest-based "reinit" emits a fresh GUID and
     # resets the version, which breaks the identity of the published module. The GUID below is the module's identity.
 
@@ -8,7 +8,7 @@
     Author            = 'Ahmed Seref Guneysu'
     CompanyName       = 'guneysus'
     Copyright         = '(c) 2026 Ahmed Seref Guneysu. MIT licensed.'
-    Description       = 'Personal PowerShell toolkit: git, filesystem, environment, ssh, prompt and .NET helpers, grouped one theme per submodule.'
+    Description       = 'Personal PowerShell toolkit: ssh, environment, git, text, clipboard, introspection, wrapper and package helpers — one exported command per file.'
     PowerShellVersion = '7.0'
 
     # Core only: the code uses $IsWindows, the null-coalescing and ternary operators, and no .NET Framework surface.
@@ -27,6 +27,10 @@
         'Invoke-XArgs'
         'Select-Email'
         'Out-Clipboard'
+        'Set-GitPersonalEmail'
+        'Set-Wrapper'
+        'Switch-EnvFile'
+        'Update-WinGetPackageByPrefix'
     )
 
     CmdletsToExport   = @()
@@ -38,6 +42,8 @@
         'lower'
         'xargs'
         'emails'
+        'git-set-personal'
+        'xalias'
     )
 
     PrivateData = @{

@@ -238,6 +238,14 @@ function Get-ReleaseSurface {
         }
     }
 
+    # An explicit manifest list is the surface, not merely a claim about it: a function the tree defines
+    # but the manifest does not export is a private helper, not a command. This matters for the working
+    # tree, which carries all of src/Private/ beside the exports — without it, a next.md built from the
+    # working tree counts the helpers as part of the module. A legacy manifest that exported '*' has no
+    # list, and there the surface really is whatever its files defined, which is what its page says.
+    $explicit   = @($exported | Where-Object { $_ -and $_ -ne '*' })
+    $surfaceFns = if ($explicit.Count) { @($functions | Where-Object { $_.Name -in $explicit }) } else { $functions }
+
     [pscustomobject]@{
         Version   = $Version
         Manifest  = $manifestVersion
@@ -245,7 +253,7 @@ function Get-ReleaseSurface {
         Aliases   = $manifestAliases
         Nested    = $nested
         Files     = $files
-        Functions = $functions
+        Functions = $surfaceFns
     }
 }
 
@@ -570,15 +578,19 @@ function New-ReleasePage {
     $L.Add('| ✨ | added in this release |')
     $L.Add('| 🔄 | updated in this release |')
     $L.Add('| 🔁 | renamed in this release |')
-    $L.Add('| ➖ | carried over unchanged, as published here |')
     $L.Add('| ❌ | removed in this release — it is no longer in the surface, so it is listed with the reason in the change table |')
     $L.Add('')
 
     $L.Add('## Commands, by group'); $L.Add('')
-    $L.Add('Within a group: what the release added, then what it removed, then what it kept. Sorted by the noun, so ' +
-           'commands sharing one sit together — `Get-Foo` beside `Set-Foo`.')
+    $L.Add('Only what this release touched: what it added, then what it removed. A command it carried over unchanged ' +
+           'is not listed — the page is a release note, not an inventory. Sorted by the noun, so commands sharing ' +
+           'one sit together — `Get-Foo` beside `Set-Foo`.')
     $L.Add('')
     foreach ($g in $order) {
+        # Only the commands this release touched. A command it carried over unchanged is not listed: a release page
+        # is a release note, and what a version holds without changing is in the module and in docs/COMMANDS.md.
+        $grows = @(Sort-CommandRows -Rows $groups[$g] | Where-Object { $_.Kind -ne 'unchanged' })
+        if (-not $grows) { continue }
         if ($g -eq $RemovedGroup) {
             $L.Add('### Removed in this release'); $L.Add('')
             $L.Add('No longer in the surface, so they are grouped here rather than under a theme; the reason each was ' +
@@ -590,7 +602,7 @@ function New-ReleasePage {
             $L.Add("### $label — ``$g``"); $L.Add('')
         }
         $L.Add('| | Command | Alias | What it does |'); $L.Add('| :-- | :-- | :-- | :-- |')
-        foreach ($r in (Sort-CommandRows -Rows $groups[$g])) {
+        foreach ($r in $grows) {
             $al = if ($r.Aliases.Count) { (@($r.Aliases | ForEach-Object { "``$_``" })) -join ', ' } else { '' }
             $syn = if ($r.Synopsis) { $r.Synopsis.Replace('|', '\|') } else { '_(no help published)_' }
             $L.Add("| $($Emoji[$r.Kind]) | ``$($r.Name)`` | $al | $syn |")
@@ -673,6 +685,8 @@ function New-NextPage {
     $nali  = @($fns | ForEach-Object { $_.Aliases } | Select-Object -Unique).Count
     $nadded = @($status.Keys | Where-Object { $status[$_].Kind -eq 'added' }).Count
     $nupd   = @($status.Keys | Where-Object { $status[$_].Kind -eq 'updated' }).Count
+    $nren   = @($status.Keys | Where-Object { $status[$_].Kind -eq 'renamed' }).Count
+    $nrem   = @($status.Keys | Where-Object { $status[$_].Kind -eq 'removed' }).Count
     $last = $Latest.Version
 
     $L = [System.Collections.Generic.List[string]]::new()
@@ -686,27 +700,34 @@ function New-NextPage {
            "``## Unreleased`` in ``CHANGELOG.md`` into a dated heading, ``vX.Y.Z.md`` replaces this page, and this " +
            "one returns to empty.")
     $L.Add('')
-    $L.Add("**$nuniq commands** across $($groups.Count) groups, with $nali aliases — $nadded added and $nupd updated " +
-           "since v$last, and no command removed or renamed.")
+    $changes = @()
+    if ($nadded) { $changes += "$nadded added" }
+    if ($nupd)   { $changes += "$nupd updated" }
+    if ($nren)   { $changes += "$nren renamed" }
+    if ($nrem)   { $changes += "$nrem removed" }
+    $since = if ($changes) { ($changes -join ', ') + " since v$last" } else { "nothing changed since v$last" }
+    $L.Add("**$nuniq commands** across $($groups.Count) groups, with $nali aliases — $since.")
     $L.Add('')
     $L.Add("Change markers below are **relative to v$last**:"); $L.Add('')
     $L.Add('| | Meaning |'); $L.Add('| :-- | :-- |')
     $L.Add("| ✨ | new since v$last, not in any release yet |")
     $L.Add("| 🔄 | changed since v$last |")
-    $L.Add("| ➖ | already in v$last, unchanged since |")
     $L.Add('')
 
     $order = @($ThemeMap.Keys | Where-Object { $groups.Contains($_) }) +
              @($groups.Keys | Where-Object { -not $ThemeMap.Contains($_) })
     $L.Add('## Commands, by group'); $L.Add('')
-    $L.Add('Within a group: what is new since the last release, then what is kept. Sorted by the noun, so commands ' +
-           'sharing one sit together — `Get-Foo` beside `Set-Foo`.')
+    $L.Add('Only what is new since the last release: what it added, then what it removed. What v' + $last +
+           ' already had and this keeps unchanged is not listed — the page is a release note, not an inventory. ' +
+           'Sorted by the noun, so commands sharing one sit together — `Get-Foo` beside `Set-Foo`.')
     $L.Add('')
     foreach ($g in $order) {
+        $grows = @(Sort-CommandRows -Rows $groups[$g] | Where-Object { $_.Kind -ne 'unchanged' })
+        if (-not $grows) { continue }
         $label = if ($ThemeMap[$g]) { $ThemeMap[$g] } else { $g }
         $L.Add("### $label — ``$g``"); $L.Add('')
         $L.Add('| | Command | Alias | What it does |'); $L.Add('| :-- | :-- | :-- | :-- |')
-        foreach ($r in (Sort-CommandRows -Rows $groups[$g])) {
+        foreach ($r in $grows) {
             $al = if ($r.Aliases.Count) { (@($r.Aliases | ForEach-Object { "``$_``" })) -join ', ' } else { '' }
             $syn = if ($r.Synopsis) { $r.Synopsis.Replace('|', '\|') } else { '_(no help published)_' }
             $L.Add("| $($Emoji[$r.Kind]) | ``$($r.Name)`` | $al | $syn |")
@@ -741,14 +762,14 @@ function New-IndexPage {
     $L.Add("One page per release of the ``surmene`` module, newest first. Each page is generated — every one from " +
            "that release's own package on the [MyGet feed](https://www.myget.org/F/guneysu), except " +
            "[``next.md``](next.md), which is read from the working tree because it has not been published — and lists " +
-           "the commands it carried, grouped the way the module grouped them, with the alias of each and a marker " +
-           "for how it moved in that release.")
+           "the commands that release touched, grouped the way the module grouped them, with the alias of each and " +
+           "a marker for how it moved. A command the release carried over unchanged is not listed: an inventory is " +
+           "``docs/COMMANDS.md``, and a release's own package is its surface.")
     $L.Add('')
     $L.Add('| | Meaning |'); $L.Add('| :-- | :-- |')
     $L.Add('| ✨ | added in this release |')
     $L.Add('| 🔄 | updated in this release |')
     $L.Add('| 🔁 | renamed in this release |')
-    $L.Add('| ➖ | carried over unchanged |')
     $L.Add('| ❌ | removed in this release — listed in the change table, since it is gone from the surface |')
     $L.Add('')
     $L.Add('| Release | Date | Commands | Grouping |'); $L.Add('| :-- | :-- | ---: | :-- |')
