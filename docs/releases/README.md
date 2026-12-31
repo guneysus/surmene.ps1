@@ -12,7 +12,8 @@ One page per release of the `surmene` module, newest first. Each page is generat
 | Release | Date | Commands | Grouping |
 | :-- | :-- | ---: | :-- |
 | [next](next.md) — unreleased | — | 14 | theme |
-| [v0.3.0](v0.3.0.md) **(latest release)** | 2026-12-17 | 78 | theme |
+| [v0.4.0](v0.4.0.md) **(latest release)** | 2026-12-31 | 14 | theme |
+| [v0.3.0](v0.3.0.md) | 2026-12-17 | 78 | theme |
 | [v0.2.0](v0.2.0.md) | 2026-12-17 | 74 | theme |
 | [v0.0.6](v0.0.6.md) | 2025-08-17 | 77 | the module's own files |
 | [v0.0.5](v0.0.5.md) | 2025-04-20 | 76 | the module's own files |
