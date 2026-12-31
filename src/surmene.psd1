@@ -3,7 +3,7 @@
     # resets the version, which breaks the identity of the published module. The GUID below is the module's identity.
 
     RootModule        = 'surmene.psm1'
-    ModuleVersion     = '0.3.0'
+    ModuleVersion     = '0.4.0'
     GUID              = 'd228f415-46aa-4d22-b5e0-942858b73f78'
     Author            = 'Ahmed Seref Guneysu'
     CompanyName       = 'guneysus'
@@ -52,7 +52,7 @@
             ProjectUri   = 'https://github.com/guneysus/surmene.ps1'
             LicenseUri   = 'https://github.com/guneysus/surmene.ps1/blob/main/LICENSE'
             IconUri      = 'https://raw.githubusercontent.com/guneysus/surmene.ps1/main/docs/img/logo.jpg'
-            ReleaseNotes = '0.3.0 — SSH helpers: list configured hosts, create a throwaway key pair, install a public key on a host, and fix key permissions. 78 commands across eleven theme submodules.'
+            ReleaseNotes = '0.4.0 — the module slimmed to its 14-command surface. The 67 commands that left it are loaded but unexported under src/Private/, and come back by promotion rather than a rewrite; this release adds Update-WinGetPackageByPrefix.'
         }
     }
 }

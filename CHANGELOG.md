@@ -26,6 +26,11 @@ was published.
 
 | Change | Function | Note |
 |---|---|---|
+
+## 0.4.0 — 2026-12-31
+
+| Change | Function | Note |
+|---|---|---|
 | Added | `Update-WinGetPackageByPrefix` | Upgrade every installed WinGet package whose id starts with a prefix, listing what it found before it starts. The filter is an id prefix rather than a source or a name, so `Microsoft.` upgrades the Microsoft apps and leaves the rest alone. Windows only. |
 | Removed | 67 commands | The module was slimmed from 80 exported commands to 14. Every one of them survives, unexported, under `src/Private/`, so nothing is lost — the itemised list, by group, is in [`docs/releases/next.md`](docs/releases/next.md). |
 

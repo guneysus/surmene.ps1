@@ -9,8 +9,9 @@ NuGet package, while the module itself is published as `surmene`.
 ## Project overview
 
 A toolkit, not a framework: git helpers, filesystem and navigation shortcuts, environment tooling, SSH helpers, prompt
-styles, .NET and EF helpers, and a few local-AI conveniences. **10 exported commands**, each one function per file
-under `src/Public/`, with a command index grouped so the code and the documentation sit on one axis.
+styles, .NET and EF helpers, and a few local-AI conveniences. **14 exported commands** (the rest of the toolkit is
+loaded, unexported, from `src/Private/`), each one function per file under `src/Public/`, with a command index grouped
+so the code and the documentation sit on one axis.
 
 Developed with an agentic approach, in the open: the repository is public, the module is published from it to a public
 MyGet feed, and its documentation is served from it by GitHub Pages.
