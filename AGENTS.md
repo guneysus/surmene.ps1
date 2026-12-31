@@ -147,13 +147,16 @@ The documentation moves in lockstep with the code, because two of its claims are
 `docs/releases/vX.Y.Z.md` exists for every release the feed carries, including the superseded `0.0.x` line. Each page
 holds, in this order:
 
-1. **The commands grouped by group**, as a table of **function · alias · what it does**. The group is the theme for
+1. **The commands grouped by group**, as a table of **function · alias · what it does**. Only the commands the release
+   **touched** appear — a command it carried over unchanged is on no page of the release notes, because a release page
+   is a note about the change, not an inventory of the module; `docs/COMMANDS.md` is the inventory. A group left with
+   nothing to show is skipped rather than headed. The group is the theme for
    `0.2.0` and later, and for `0.0.x` the file the old module kept the command in (`prompts.psm1`, `other/git.psm1`,
    …) — the module's own grouping, not one invented for the page.
 2. **A change table** — `Added` / `Removed` / `Updated` / `Renamed`, the same four words the changelog guard enforces,
    with the reason in the note column. For an update the note says why it changed, not what the diff was.
 
-**The rows read in a fixed order: added, then removed, then kept** — in the group tables and the change table alike —
+**The rows read in a fixed order: added, then removed** — in the group tables and the change table alike —
 and **within each class by the noun**, so `Get-Foo` and `Set-Foo` are neighbours rather than a page apart. A command a
 release dropped is not in its surface at all, so it is read from the previous release and shown in the group it left;
 where that group no longer exists, because the previous layout was a different one, they collect under a single
@@ -171,7 +174,6 @@ page stands alone:
 | ✨ | added in this release |
 | 🔄 | updated in this release |
 | 🔁 | renamed in this release |
-| ➖ | carried over unchanged |
 | ❌ | removed in this release |
 
 **The package on the feed is the source of truth, not this repository.** `0.2.0` and `0.3.0` are read from

@@ -127,7 +127,7 @@ function Get-ChangeClass {
 
 function Sort-CommandRows {
     <#
-        Order rows: added, then removed, then kept; within a class by the noun, so commands sharing one
+        Order rows: added, then removed; within a class by the noun, so commands sharing one
         sit together.
 
         Ordinal, and compared part by part rather than as one joined string. Culture-aware comparison
@@ -669,7 +669,7 @@ function New-NextPage {
     $fns  = @($Surface.Functions)
     $cmp  = Compare-Surface -Old $Latest -New $Surface -Changelog $Unreleased
     $status = $cmp.Status
-    # the same row shape a released page uses: added, then removed, then kept, by noun within each
+    # the same row shape a released page uses: added, then removed, by noun within each
     $rows = @($fns | ForEach-Object {
         [pscustomobject]@{
             Name     = $_.Name
